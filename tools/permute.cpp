@@ -12,15 +12,13 @@
 
 using namespace Sift;
 
-constexpr USize L2_FULL_SIZE = Arch::L2_SIZE * (1 + Arch::DUAL_ACTIVATION);
-
 struct Weights {
     std::array<Int16, Arch::KING_BUCKET_COUNT * Arch::PSQ_FEATURES * Arch::L1_SIZE> ftPSQWeights;
     std::array<Int8, Arch::THREAT_FEATURES * Arch::L1_SIZE> ftThreatWeights;
     std::array<Int16, Arch::L1_SIZE> ftBiases;
     std::array<Int8, Arch::OUTPUT_BUCKET_COUNT * Arch::L1_SIZE * Arch::L2_SIZE> l1Weights;
     std::array<Int32, Arch::OUTPUT_BUCKET_COUNT * Arch::L2_SIZE> l1Biases;
-    std::array<Int32, Arch::OUTPUT_BUCKET_COUNT * L2_FULL_SIZE * Arch::L3_SIZE> l2Weights;
+    std::array<Int32, Arch::OUTPUT_BUCKET_COUNT * Arch::L2_FULL_SIZE * Arch::L3_SIZE> l2Weights;
     std::array<Int32, Arch::OUTPUT_BUCKET_COUNT * Arch::L3_SIZE> l2Biases;
     std::array<Int32, Arch::OUTPUT_BUCKET_COUNT * Arch::L3_SIZE> l3Weights;
     std::array<Int32, Arch::OUTPUT_BUCKET_COUNT> l3Biases;

@@ -120,7 +120,7 @@ namespace Sift {
         template<bool ZERO_INIT>
         FORCE_INLINE void accumulateThreatChanges(std::span<Int16, Arch::L1_SIZE> acc, const Network* network, std::span<const UInt16> adds,
             std::span<const UInt16> subs) noexcept {
-            static constexpr USize CHUNK_SIZE = SIMD::CHUNK_SIZE_16;
+            static constexpr USize CHUNK_SIZE = SIMD::CHUNK_INT16;
             static constexpr USize CHUNKS = Arch::L1_SIZE / CHUNK_SIZE;
 
             static_assert(Arch::L1_SIZE % CHUNK_SIZE == 0);

@@ -27,6 +27,7 @@ namespace Sift {
     using VecInt8 = __m512i;
     using VecInt16 = __m512i;
     using VecInt32 = __m512i;
+    using VecFloat32 = __m512;
 
 #elif defined(USE_AVX2)
 
@@ -35,6 +36,7 @@ namespace Sift {
     using VecInt8 = __m256i;
     using VecInt16 = __m256i;
     using VecInt32 = __m256i;
+    using VecFloat32 = __m256;
 
 #elif defined(USE_NEON)
 
@@ -43,6 +45,7 @@ namespace Sift {
     using VecInt8 = int8x16_t;
     using VecInt16 = int16x8_t;
     using VecInt32 = int32x4_t;
+    using VecFloat32 = float32x4_t;
 
 #endif
 
@@ -58,9 +61,11 @@ namespace Sift {
 
     class SIMD {
     public:
-        static constexpr USize CHUNK_SIZE_8 = sizeof(VecInt8) / sizeof(Int8);
-        static constexpr USize CHUNK_SIZE_16 = sizeof(VecInt16) / sizeof(Int16);
-        static constexpr USize CHUNK_SIZE_32 = sizeof(VecInt32) / sizeof(Int32);
+        static constexpr USize CHUNK_INT8 = sizeof(VecInt8) / sizeof(Int8);
+        static constexpr USize CHUNK_INT16 = sizeof(VecInt16) / sizeof(Int16);
+        static constexpr USize CHUNK_INT32 = sizeof(VecInt32) / sizeof(Int32);
+        static constexpr USize CHUNK_FLOAT32 = sizeof(VecFloat32) / sizeof(Float32);
+        static constexpr USize CHUNK_INT8_PER_INT32 = sizeof(Int32) / sizeof(Int8);
 
 #if defined(USE_AVX512)
 
@@ -193,6 +198,32 @@ namespace Sift {
             return addInt32(sum, prod);
     #endif
         }
+
+        static FORCE_INLINE VecFloat32 castInt32(VecInt32 v) { return _mm512_cvtepi32_ps(v); }
+
+        static FORCE_INLINE VecFloat32 loadFloat32(const void* ptr) noexcept { return _mm512_loadu_ps(ptr); }
+
+        static FORCE_INLINE void storeFloat32(void* ptr, VecFloat32 v) noexcept { _mm512_storeu_ps(ptr, v); }
+
+        static FORCE_INLINE VecFloat32 addFloat32(VecFloat32 a, VecFloat32 b) { return _mm512_add_ps(a, b); }
+
+        static FORCE_INLINE VecFloat32 mulFloat32(VecFloat32 a, VecFloat32 b) { return _mm512_mul_ps(a, b); }
+
+        static FORCE_INLINE VecFloat32 zeroFloat32() noexcept { return _mm512_setzero_ps(); }
+
+        static FORCE_INLINE VecFloat32 setFloat32(Float32 v) { return _mm512_set1_ps(v); }
+
+        static FORCE_INLINE VecFloat32 minFloat32(VecFloat32 a, VecFloat32 b) { return _mm512_min_ps(a, b); }
+
+        static FORCE_INLINE VecFloat32 maxFloat32(VecFloat32 a, VecFloat32 b) { return _mm512_max_ps(a, b); }
+
+        static FORCE_INLINE VecFloat32 clampFloat32(VecFloat32 v, VecFloat32 min, VecFloat32 max) {
+            return minFloat32(maxFloat32(v, min), max);
+        }
+
+        static FORCE_INLINE VecFloat32 mulAddAdjFloat32(VecFloat32 a, VecFloat32 b, VecFloat32 c) { return _mm512_fmadd_ps(a, b, c); }
+
+        static FORCE_INLINE Float32 reduceAddFloat32(void* ptr) { return _mm512_reduce_add_ps(*static_cast<VecFloat32*>(ptr)); }
 
 #elif defined(USE_AVX2)
 
@@ -330,6 +361,41 @@ namespace Sift {
     #endif
         }
 
+        static FORCE_INLINE VecFloat32 castInt32(VecInt32 v) { return _mm256_cvtepi32_ps(v); }
+
+        static FORCE_INLINE VecFloat32 loadFloat32(const void* ptr) noexcept { return _mm256_loadu_ps(ptr); }
+
+        static FORCE_INLINE void storeFloat32(void* ptr, VecFloat32 v) noexcept { _mm256_storeu_ps(ptr, v); }
+
+        static FORCE_INLINE VecFloat32 addFloat32(VecFloat32 a, VecFloat32 b) { return _mm256_add_ps(a, b); }
+
+        static FORCE_INLINE VecFloat32 mulFloat32(VecFloat32 a, VecFloat32 b) { return _mm256_mul_ps(a, b); }
+
+        static FORCE_INLINE VecFloat32 zeroFloat32() noexcept { return _mm256_setzero_ps(); }
+
+        static FORCE_INLINE VecFloat32 setFloat32(Float32 v) { return _mm256_set1_ps(v); }
+
+        static FORCE_INLINE VecFloat32 minFloat32(VecFloat32 a, VecFloat32 b) { return _mm256_min_ps(a, b); }
+
+        static FORCE_INLINE VecFloat32 maxFloat32(VecFloat32 a, VecFloat32 b) { return _mm256_max_ps(a, b); }
+
+        static FORCE_INLINE VecFloat32 clampFloat32(VecFloat32 v, VecFloat32 min, VecFloat32 max) {
+            return minFloat32(maxFloat32(v, min), max);
+        }
+
+        static FORCE_INLINE VecFloat32 mulAddAdjFloat32(VecFloat32 a, VecFloat32 b, VecFloat32 c) { return _mm256_fmadd_ps(a, b, c); }
+
+        static FORCE_INLINE Float32 reduceAddFloat32(void* ptr) {
+            VecFloat32* floatPtr = static_cast<VecFloat32*>(ptr);
+            floatPtr[0] = _mm256_add_ps(floatPtr[0], floatPtr[1]);
+            __m128 high = _mm256_extractf128_ps(floatPtr[0], 1);
+            __m128 low = _mm256_castps256_ps128(floatPtr[0]);
+            __m128 sum = _mm_add_ps(high, low);
+            __m128 high64 = _mm_movehl_ps(sum, sum);
+            __m128 sum64 = _mm_add_ps(sum, high64);
+            return (static_cast<Float32*>(&sum64))[0] + (static_cast<Float32*>(&sum64))[1];
+        }
+
 #elif defined(USE_NEON)
 
         static constexpr std::uintptr_t ALIGNMENT = sizeof(int16x8_t);
@@ -460,6 +526,44 @@ namespace Sift {
             return addInt32(sum, prod);
         }
 
+        static FORCE_INLINE VecFloat32 castInt32(VecInt32 v) { return vcvtq_f32_s32(v); }
+
+        static FORCE_INLINE VecFloat32 loadFloat32(const void* ptr) noexcept { return vld1q_f32(static_cast<const Float32*>(ptr)); }
+
+        static FORCE_INLINE void storeFloat32(void* ptr, VecFloat32 v) noexcept { vst1q_f32(static_cast<Float32*>(ptr), v); }
+
+        static FORCE_INLINE VecFloat32 addFloat32(VecFloat32 a, VecFloat32 b) { return vaddq_f32(a, b); }
+
+        static FORCE_INLINE VecFloat32 mulFloat32(VecFloat32 a, VecFloat32 b) { return vmulq_f32(a, b); }
+
+        static FORCE_INLINE VecFloat32 zeroFloat32() noexcept { return vdupq_n_f32(0.0F); }
+
+        static FORCE_INLINE VecFloat32 setFloat32(Float32 v) { return vdupq_n_f32(v); }
+
+        static FORCE_INLINE VecFloat32 minFloat32(VecFloat32 a, VecFloat32 b) { return vminq_f32(a, b); }
+
+        static FORCE_INLINE VecFloat32 maxFloat32(VecFloat32 a, VecFloat32 b) { return vmaxq_f32(a, b); }
+
+        static FORCE_INLINE VecFloat32 clampFloat32(VecFloat32 v, VecFloat32 min, VecFloat32 max) {
+            return minFloat32(maxFloat32(v, min), max);
+        }
+
+        static FORCE_INLINE VecFloat32 mulAddAdjFloat32(VecFloat32 a, VecFloat32 b, VecFloat32 c) { return vfmaq_f32(c, a, b); }
+
+        static FORCE_INLINE Float32 reduceAddFloat32(void* v) {
+            return reduceAddFloat32Length(static_cast<Float32*>(v), 64 / sizeof(Float32));
+        }
+
+    private:
+        static FORCE_INLINE Float32 reduceAddFloat32Length(Float32* v, USize length) {
+            if (length == 2) { return v[0] + v[1]; }
+            length /= 2;
+            for (USize i = 0; i < length; i++) { v[i] += v[i + length]; }
+            return reduceAddFloat32Length(v, length);
+        }
+
+    public:
+
 #endif
 
 #if defined(USE_AVX512) || defined(USE_AVX2)
@@ -478,11 +582,9 @@ namespace Sift {
 
 #elif defined(USE_NEON)
 
-        static FORCE_INLINE Vec128UInt16 load128UInt16(const void* ptr) noexcept { return vld1q_u16(reinterpret_cast<const UInt16*>(ptr)); }
+        static FORCE_INLINE Vec128UInt16 load128UInt16(const void* ptr) noexcept { return vld1q_u16(static_cast<const UInt16*>(ptr)); }
 
-        static FORCE_INLINE void usStore128UInt16(void* ptr, Vec128UInt16 v) noexcept {
-            return vst1q_u16(reinterpret_cast<UInt16*>(ptr), v);
-        }
+        static FORCE_INLINE void usStore128UInt16(void* ptr, Vec128UInt16 v) noexcept { return vst1q_u16(static_cast<UInt16*>(ptr), v); }
 
         static FORCE_INLINE Vec128UInt16 zero128UInt16() noexcept { return vdupq_n_u16(0); }
 

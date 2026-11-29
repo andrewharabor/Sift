@@ -26,10 +26,6 @@ namespace Sift {
             Square sq = (color == Color::WHITE) ? square : square.flipped();
             sq = Arch::mirror(sq, kingSquare);
             Piece pc = (color == Color::WHITE) ? piece : Piece(piece.type(), ~piece.color());
-            if constexpr (Arch::MERGED_KINGS) {  // FIXME: remove
-                if (pc.type() == PieceType::KING) { pc = Piece(PieceType::KING, Color::WHITE); }
-            }
-
             const USize bucketOffset = Arch::kingBucket(color, kingSquare) * Arch::PSQ_FEATURES;
 
             return bucketOffset + 64 * pc.index() + sq.index();

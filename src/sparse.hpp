@@ -50,7 +50,7 @@ namespace Sift {
 
     public:
         FORCE_INLINE void update(VecUInt8 vec1, VecUInt8 vec2) noexcept {
-            const UInt32 mask = (SIMD::nonzeroMaskUInt8(vec2) << SIMD::CHUNK_SIZE_32) | (SIMD::nonzeroMaskUInt8(vec1));
+            const UInt32 mask = (SIMD::nonzeroMaskUInt8(vec2) << SIMD::CHUNK_INT32) | (SIMD::nonzeroMaskUInt8(vec1));
             for (UInt32 output = 0; output < OUTPUTS_PER_CHUNK; output++) {
                 const UInt32 byte = (mask >> (output * 8)) & 0xFF;
                 const Vec128UInt16 nonzero = SIMD::load128UInt16(&NONZERO_INDICES[byte]);
@@ -82,8 +82,8 @@ namespace Sift {
             return indices;
         }();
 
-        static constexpr USize CHUNKS = Arch::L1_SIZE / (sizeof(Int32) / sizeof(Int8));
-        static constexpr USize CHUNK_SIZE = 2 * SIMD::CHUNK_SIZE_32;
+        static constexpr USize CHUNKS = Arch::L1_SIZE / (SIMD::CHUNK_INT8_PER_INT32);
+        static constexpr USize CHUNK_SIZE = 2 * SIMD::CHUNK_INT32;
         static constexpr USize OUTPUTS_PER_CHUNK = CHUNK_SIZE / 8;
 
         alignas(SIMD::ALIGNMENT) std::array<UInt16, CHUNKS> indices_ = {};
