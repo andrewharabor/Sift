@@ -1,6 +1,5 @@
 #pragma once
 
-#include <array>
 #include <limits>
 #include <utility>
 
@@ -63,7 +62,7 @@ namespace Sift {
         }
 
     private:
-        static constexpr MultiArray<Int64, 6, 6> PIECE_TARGET_MAP = {{
+        static constexpr Array<Int64, 6, 6> PIECE_TARGET_MAP = {{
             {-1, 0, -1, 1, -1, -1},
             {0, 1, 2, 3, 4, -1},
             {0, 1, 2, 3, -1, -1},
@@ -72,11 +71,11 @@ namespace Sift {
             {-1, -1, -1, -1, -1, -1},
         }};
 
-        static constexpr std::array<Int64, 6> PIECE_TARGET_COUNT = {4, 10, 8, 8, 10, 0};
+        static constexpr Array<Int64, 6> PIECE_TARGET_COUNT = {4, 10, 8, 8, 10, 0};
 
-        static inline MultiArray<Int64, 64, 64> pieceIndices(Piece piece) noexcept {
+        static inline Array<Int64, 64, 64> pieceIndices(Piece piece) noexcept {
             Attacks::init();
-            MultiArray<Int64, 64, 64> indices = {};
+            Array<Int64, 64, 64> indices = {};
             for (UInt8 i = 0; i < 64; i++) {
                 const Square from = Square(i);
                 Bitboard attacks = Attacks::attacks(piece, from, Bitboard());
@@ -89,12 +88,12 @@ namespace Sift {
             return indices;
         }
 
-        static inline MultiArray<Int64, 12, 64, 64> PIECE_INDICES = [] {
-            MultiArray<Int64, 12, 64, 64> indices = {};
+        static inline Array<Int64, 12, 64, 64> PIECE_INDICES = [] {
+            Array<Int64, 12, 64, 64> indices = {};
             indices[static_cast<USize>(Piece::WHITE_PAWN)] = pieceIndices(Piece::WHITE_PAWN);
             indices[static_cast<USize>(Piece::BLACK_PAWN)] = pieceIndices(Piece::BLACK_PAWN);
             for (const PieceType pieceType : {PieceType::KNIGHT, PieceType::BISHOP, PieceType::ROOK, PieceType::QUEEN, PieceType::KING}) {
-                const MultiArray<Int64, 64, 64> idx = pieceIndices(Piece(pieceType, Color::BLACK));
+                const Array<Int64, 64, 64> idx = pieceIndices(Piece(pieceType, Color::BLACK));
                 indices[Piece(pieceType, Color::WHITE).index()] = idx;
                 indices[Piece(pieceType, Color::BLACK).index()] = idx;
             }
@@ -105,8 +104,8 @@ namespace Sift {
             Attacks::init();
 
             struct {
-                std::array<std::pair<Int64, Int64>, 12> indices = {};
-                MultiArray<Int64, 12, 64> offsets = {};
+                Array<std::pair<Int64, Int64>, 12> indices = {};
+                Array<Int64, 12, 64> offsets = {};
             } offsets;
 
             Int64 offset = 0;
@@ -127,8 +126,8 @@ namespace Sift {
             return offsets;
         }();
 
-        static inline MultiArray<Int64, 12, 12, 2> ATTACK_INDICES = [] {
-            MultiArray<Int64, 12, 12, 2> indices = {};
+        static inline Array<Int64, 12, 12, 2> ATTACK_INDICES = [] {
+            Array<Int64, 12, 12, 2> indices = {};
             for (UInt8 i = 0; i < 12; i++) {
                 const Piece atk = Piece(i);
                 for (UInt8 j = 0; j < 12; j++) {
@@ -154,8 +153,8 @@ namespace Sift {
         Square squareB;
         Color colorB;
 
-        static constexpr std::array<Bitboard, 64> MASKS = [] {
-            std::array<Bitboard, 64> masks = {};
+        static constexpr Array<Bitboard, 64> MASKS = [] {
+            Array<Bitboard, 64> masks = {};
             for (UInt8 sq = 8; sq < 56; sq++) {
                 UInt8 file = sq % 8;
                 Bitboard bitboard = Bitboard(File(file));

@@ -1,10 +1,4 @@
 
-#include <algorithm>
-#include <array>
-#include <cassert>
-#include <fstream>
-#include <memory>
-#include <type_traits>
 
 #include "../src/arch.hpp"
 #include "../src/network.hpp"
@@ -12,43 +6,18 @@
 
 using namespace Sift;
 
-struct Weights {
-    std::array<Int16, Arch::KING_BUCKET_COUNT * Arch::PSQ_FEATURES * Arch::L1_SIZE> ftPSQWeights;
-    std::array<Int8, Arch::THREAT_FEATURES * Arch::L1_SIZE> ftThreatWeights;
-    std::array<Int16, Arch::L1_SIZE> ftBiases;
-    std::array<Int8, Arch::OUTPUT_BUCKET_COUNT * Arch::L1_SIZE * Arch::L2_SIZE> l1Weights;
-    std::array<Int32, Arch::OUTPUT_BUCKET_COUNT * Arch::L2_SIZE> l1Biases;
-    std::array<Int32, Arch::OUTPUT_BUCKET_COUNT * Arch::L2_FULL_SIZE * Arch::L3_SIZE> l2Weights;
-    std::array<Int32, Arch::OUTPUT_BUCKET_COUNT * Arch::L3_SIZE> l2Biases;
-    std::array<Int32, Arch::OUTPUT_BUCKET_COUNT * Arch::L3_SIZE> l3Weights;
-    std::array<Int32, Arch::OUTPUT_BUCKET_COUNT> l3Biases;
+struct NetworkWeights {
+    alignas(SIMD::ALIGNMENT) Array<Int16, Arch::KING_BUCKET_COUNT * Arch::PSQ_FEATURES * Arch::L1_SIZE> ftPSQWeights;
+    alignas(SIMD::ALIGNMENT) Array<Int8, Arch::PP_FEATURES * Arch::L1_SIZE> ftPPWeights;
+    alignas(SIMD::ALIGNMENT) Array<Int8, Arch::TI_FEATURES * Arch::L1_SIZE> ftThreatWeights;
+    alignas(SIMD::ALIGNMENT) Array<Int16, Arch::L1_SIZE> ftBiases;
+    alignas(SIMD::ALIGNMENT) Array<Int8, Arch::OUTPUT_BUCKET_COUNT, Arch::L1_SIZE * Arch::L2_SIZE> l1Weights;
+
+    alignas(SIMD::ALIGNMENT) Array<Float32, Arch::OUTPUT_BUCKET_COUNT, Arch::L2_SIZE> l1Biases;
+    alignas(SIMD::ALIGNMENT) Array<Float32, Arch::OUTPUT_BUCKET_COUNT, Arch::L2_FULL_SIZE * Arch::L3_SIZE> l2Weights;
+    alignas(SIMD::ALIGNMENT) Array<Float32, Arch::OUTPUT_BUCKET_COUNT, Arch::L3_SIZE> l2Biases;
+    alignas(SIMD::ALIGNMENT) Array<Float32, Arch::OUTPUT_BUCKET_COUNT, Arch::L2_FULL_SIZE + Arch::L3_SIZE> l3Weights;
+    alignas(SIMD::ALIGNMENT) Array<Float32, Arch::OUTPUT_BUCKET_COUNT> l3Biases;
 };
 
-int main(int argc, char* argv[]) {
-    if (argc >= 3) {
-        std::ifstream in = std::ifstream(argv[1], std::ios::binary);
-        assert(in.is_open());
-
-        std::ofstream out = std::ofstream(argv[2], std::ios::binary);
-        assert(out.is_open());
-
-        if constexpr (!SIMD::PACK_REORDER) {
-            std::copy(std::istreambuf_iterator<char>{in}, std::istreambuf_iterator<char>{}, std::ostreambuf_iterator<char>{out});
-            return 0;
-        }
-
-        std::unique_ptr<Weights> weights = std::make_unique<Weights>();
-        in.read(reinterpret_cast<char*>(weights.get()), sizeof(Weights));
-
-        Network::permuteParam<Int16>(weights->ftPSQWeights);
-        Network::permuteParam<Int16>(weights->ftBiases);
-        Network::permuteParam<Int8>(weights->ftThreatWeights);
-
-        out.write(reinterpret_cast<const char*>(weights.get()), sizeof(Weights));
-
-        in.close();
-        out.close();
-    }
-
-    return 0;
-}
+int main(int argc, char* argv[]) { return 0; }

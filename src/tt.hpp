@@ -1,12 +1,9 @@
 #pragma once
 
 #include <algorithm>
-#include <array>
 #include <cassert>
-#include <cstdlib>
 #include <limits>
 #include <thread>
-#include <utility>
 #include <vector>
 
 #include "move.hpp"

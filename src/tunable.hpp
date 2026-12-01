@@ -1,7 +1,5 @@
 #pragma once
 
-#include <array>
-#include <cassert>
 #include <cmath>
 #include <functional>
 #include <iostream>
@@ -133,7 +131,7 @@ namespace Sift {
     TUNABLE(TT_QUALITY_DEPTH_SCALE, 133, 0, 512);
     TUNABLE(TT_QUALITY_AGE_DIFF_SCALE, 208, 0, 512);
 
-    static inline std::array<Int32, 7> SEE_PIECE_VALUES;
+    static inline Array<Int32, 7> SEE_PIECE_VALUES;
 
     namespace SEE { void init(); }
 
@@ -347,7 +345,7 @@ namespace Sift {
     TUNABLE(IIR2_MIN_FDEPTH, 369, 128, 1024);
     TUNABLE(IIR2_FREDUCTION, 82, 0, 384);
 
-    static inline MultiArray<Int32, 2, 256, 256> LMR_TABLE;
+    static inline Array<Int32, 2, 256, 256> LMR_TABLE;
 
     namespace LMR { void init(); }
 
@@ -378,7 +376,7 @@ namespace Sift {
 
     TUNABLE(LMR_FDEPTH_TT_PV_SCALE, 810, 0, 1536);
 
-    static inline MultiArray<Int32, 2, 256> LMP_TABLE;
+    static inline Array<Int32, 2, 256> LMP_TABLE;
 
     namespace LMP { void init(); }
 

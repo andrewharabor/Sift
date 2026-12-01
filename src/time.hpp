@@ -1,6 +1,5 @@
 #pragma once
 
-#include <array>
 #include <chrono>
 #include <cmath>
 #include <limits>
@@ -24,8 +23,8 @@ namespace Sift {
         MoveList moves;
 
         struct {
-            std::array<MS, 2> time = {MS(0), MS(0)};
-            std::array<MS, 2> increment = {MS(0), MS(0)};
+            Array<MS, 2> time = {MS(0), MS(0)};
+            Array<MS, 2> increment = {MS(0), MS(0)};
             Int32 movesToGo = 0;
             bool enabled = false;
         } clock;

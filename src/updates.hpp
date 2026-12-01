@@ -1,6 +1,5 @@
 #pragma once
 
-#include <array>
 #include <bit>
 #include <cassert>
 #include <cstring>
@@ -16,24 +15,24 @@
 
 namespace Sift {
     struct Updates {
-        std::array<bool, 2> psqRefresh = {};
+        Array<bool, 2> psqRefresh = {};
 
-        std::array<PSQFeature, 2> psqAdds = {};
+        Array<PSQFeature, 2> psqAdds = {};
         USize psqAddSize = 0;
 
-        std::array<PSQFeature, 2> psqSubs = {};
+        Array<PSQFeature, 2> psqSubs = {};
         USize psqSubSize = 0;
 
-        std::array<bool, 2> tiRefresh = {};
+        Array<bool, 2> tiRefresh = {};
 
-        std::array<TIFeature, 128> tiAdds = {};
+        Array<TIFeature, 128> tiAdds = {};
         USize tiAddSize = 0;
 
-        std::array<TIFeature, 128> tiSubs = {};
+        Array<TIFeature, 128> tiSubs = {};
         USize tiSubSize = 0;
 
-        std::array<Bitboard, 2> pawnsBefore = {};
-        std::array<Bitboard, 2> pawnsAfter = {};
+        Array<Bitboard, 2> pawnsBefore = {};
+        Array<Bitboard, 2> pawnsAfter = {};
 
         constexpr void setPSQRefresh(Color color) noexcept { psqRefresh[color.index()] = true; }
 
@@ -191,8 +190,8 @@ namespace Sift {
 
         template<bool ADD, bool OUTGOING>
         inline void pushDirectTIFeatures(const Vector& indices, const Vector& rays, BitRays bits, Piece piece, Square square) noexcept {
-            std::array<Piece, 64> pieces;
-            std::array<Square, 64> squares;
+            Array<Piece, 64> pieces;
+            Array<Square, 64> squares;
             std::memcpy(pieces.data(), &rays, sizeof(pieces));
             std::memcpy(squares.data(), &indices, sizeof(squares));
 
@@ -216,8 +215,8 @@ namespace Sift {
 
         template<bool ADD>
         inline void pushXRayTIFeatures(const Vector& indices, const Vector& rays, BitRays sliders, BitRays victims) noexcept {
-            std::array<Piece, 64> pieces;
-            std::array<Square, 64> squares;
+            Array<Piece, 64> pieces;
+            Array<Square, 64> squares;
             std::memcpy(pieces.data(), &rays, sizeof(pieces));
             std::memcpy(squares.data(), &indices, sizeof(squares));
 

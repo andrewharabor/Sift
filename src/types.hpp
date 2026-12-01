@@ -25,16 +25,16 @@ namespace Sift {
 
     namespace Internal {
         template<typename Type, USize SIZE, USize... SIZES>
-        struct MultiArrayImpl {
-            using ArrayType = std::array<typename MultiArrayImpl<Type, SIZES...>::ArrayType, SIZE>;
+        struct ArrayImpl {
+            using ArrayType = std::array<typename ArrayImpl<Type, SIZES...>::ArrayType, SIZE>;
         };
 
         template<typename Type, USize SIZE>
-        struct MultiArrayImpl<Type, SIZE> {
+        struct ArrayImpl<Type, SIZE> {
             using ArrayType = std::array<Type, SIZE>;
         };
     }
 
     template<typename Type, USize... SIZES>
-    using MultiArray = typename Internal::MultiArrayImpl<Type, SIZES...>::ArrayType;
+    using Array = typename Internal::ArrayImpl<Type, SIZES...>::ArrayType;
 }

@@ -18,7 +18,7 @@ namespace Sift {
     public:
         static constexpr USize TEST_COUNT = 127;
 
-        static constexpr std::array<PerftTest, TEST_COUNT> TEST_CASES = {
+        static constexpr Array<PerftTest, TEST_COUNT> TEST_CASES = {
             // clang-format off
             PerftTest("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", 6, 119060324),
             PerftTest("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1", 5, 193690690),

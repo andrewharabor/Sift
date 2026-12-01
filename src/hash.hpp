@@ -1,6 +1,5 @@
 #pragma once
 
-#include <array>
 #include <bit>
 #include <cassert>
 
@@ -56,16 +55,16 @@ namespace Sift {
         }
 
     private:
-        static constexpr std::array<UInt64, 781> KEYS = [] {
+        static constexpr Array<UInt64, 781> KEYS = [] {
             constexpr UInt64 SEED = 0xD06C659954EC904A;
-            std::array<UInt64, 781> keys = {};
+            Array<UInt64, 781> keys = {};
             JSF64RNG rng = JSF64RNG(SEED);
             for (UInt64& key : keys) { key = rng.next(); }
             return keys;
         }();
 
-        static constexpr std::array<UInt64, 16> CASTLING_KEYS = [] {
-            std::array<UInt64, 16> keys = {};
+        static constexpr Array<UInt64, 16> CASTLING_KEYS = [] {
+            Array<UInt64, 16> keys = {};
             for (UInt8 rights = 0; rights < 16; rights++) {
                 UInt64 key = 0;
                 for (UInt64 bit = 0; bit < 4; bit++) {

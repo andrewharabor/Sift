@@ -1,6 +1,5 @@
 #pragma once
 
-#include <array>
 #include <atomic>
 #include <cassert>
 #include <condition_variable>
@@ -115,15 +114,15 @@ namespace Sift {
         Int32 depth;
         Int32 selDepth;
 
-        std::array<Int32, 2> optimism;
+        Array<Int32, 2> optimism;
 
         USize pvIdx;
 
         std::vector<RootMove> rootMoves;
 
-        std::array<SearchStackEntry, MAX_PLY + 5> stack;
-        std::array<HistoryStackEntry, MAX_PLY + 5> histStack;
-        std::array<MoveStackEntry, MAX_PLY + 5> moveStack;
+        Array<SearchStackEntry, MAX_PLY + 5> stack;
+        Array<HistoryStackEntry, MAX_PLY + 5> histStack;
+        Array<MoveStackEntry, MAX_PLY + 5> moveStack;
 
         History history;
         SharedHistory* sharedHistory;
@@ -386,7 +385,7 @@ namespace Sift {
 
         USize multiPV_;
 
-        std::array<Int32, 2> contempt_;
+        Array<Int32, 2> contempt_;
 
         TimeManager timeManager_;
         std::atomic_bool timeUp_;

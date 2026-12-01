@@ -1,7 +1,5 @@
 #pragma once
 
-#include <array>
-
 #include "attacks.hpp"
 #include "bitboard.hpp"
 #include "color.hpp"
@@ -77,8 +75,8 @@ namespace Sift {
 
     private:
         static constexpr USize TABLE_SIZE = 8192;
-        static inline std::array<UInt64, TABLE_SIZE> keys_;
-        static inline std::array<Move, TABLE_SIZE> moves_;
+        static inline Array<UInt64, TABLE_SIZE> keys_;
+        static inline Array<Move, TABLE_SIZE> moves_;
 
         static constexpr UInt64 hash1(UInt64 value) noexcept { return value % TABLE_SIZE; }
 

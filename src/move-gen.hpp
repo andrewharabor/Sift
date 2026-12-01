@@ -1,7 +1,5 @@
 #pragma once
 
-#include <array>
-
 #include "attacks.hpp"
 #include "bitboard.hpp"
 #include "color.hpp"
@@ -203,14 +201,14 @@ namespace Sift {
 
             if (!kingSquare.backRank(COLOR) || !position.castlingRights().get(COLOR)) { return Bitboard(); }
 
-            constexpr std::array<CastlingRights::Side, 2> castlingSides = [COLOR] {
+            constexpr Array<CastlingRights::Side, 2> castlingSides = [COLOR] {
                 if constexpr (COLOR == Color::WHITE) {
-                    return std::array<CastlingRights::Side, 2>{CastlingRights::WHITE_KINGSIDE, CastlingRights::WHITE_QUEENSIDE};
+                    return Array<CastlingRights::Side, 2>{CastlingRights::WHITE_KINGSIDE, CastlingRights::WHITE_QUEENSIDE};
                 } else if constexpr (COLOR == Color::BLACK) {
-                    return std::array<CastlingRights::Side, 2>{CastlingRights::BLACK_KINGSIDE, CastlingRights::BLACK_QUEENSIDE};
+                    return Array<CastlingRights::Side, 2>{CastlingRights::BLACK_KINGSIDE, CastlingRights::BLACK_QUEENSIDE};
                 } else {
                     static_assert(false);
-                    return std::array<CastlingRights::Side, 2>{};
+                    return Array<CastlingRights::Side, 2>{};
                 }
             }();
 

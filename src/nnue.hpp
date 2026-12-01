@@ -1,6 +1,5 @@
 #pragma once
 
-#include <array>
 #include <cassert>
 #include <fstream>
 #include <numeric>
@@ -136,7 +135,7 @@ namespace Sift {
             static_assert(CHUNKS % TILE == 0);
 
             for (USize i = 0; i < CHUNKS; i += TILE) {
-                std::array<VecInt16, TILE> tmp;
+                Array<VecInt16, TILE> tmp;
                 for (USize j = 0; j < TILE; j++) {
                     if constexpr (ZERO_INIT) {
                         tmp[j] = SIMD::zeroInt16();
@@ -187,8 +186,8 @@ namespace Sift {
             const Bitboard removed = (whiteBefore & ~whiteAfter) | (blackBefore & ~blackAfter);
             const Bitboard same = after & ~added;
 
-            static constexpr std::array<UInt8, 64> IOTA = [] {
-                std::array<UInt8, 64> table{};
+            static constexpr Array<UInt8, 64> IOTA = [] {
+                Array<UInt8, 64> table{};
                 std::iota(table.begin(), table.end(), 0);
                 return table;
             }();
@@ -268,8 +267,8 @@ namespace Sift {
 
             Bitboard before = whiteBefore | blackBefore;
             Bitboard after = whiteAfter | blackAfter;
-            std::array<Bitboard, 2> added = {whiteAfter & ~whiteBefore, blackAfter & ~blackBefore};
-            std::array<Bitboard, 2> removed = {whiteBefore & ~whiteAfter, blackBefore & ~blackAfter};
+            Array<Bitboard, 2> added = {whiteAfter & ~whiteBefore, blackAfter & ~blackBefore};
+            Array<Bitboard, 2> removed = {whiteBefore & ~whiteAfter, blackBefore & ~blackAfter};
             for (const Color pawnColor : {Color::WHITE, Color::BLACK}) {
                 Bitboard& addedPawns = added[pawnColor.index()];
                 while (addedPawns) {
@@ -322,7 +321,7 @@ namespace Sift {
             const Bitboard occupied = position.occupied();
             const Bitboard kings = position.pieces(PieceType::KING);
 
-            std::array<UInt16, 256> indices;
+            Array<UInt16, 256> indices;
             USize size = 0;
 
             Bitboard nonKings = occupied & ~kings;
@@ -382,8 +381,8 @@ namespace Sift {
         inline void updateThreatFeatures(UpdatableAccumulator& curr, const Updates& updates, Color color, Square kingSquare) noexcept {
             assert(!updates.needsTIRefresh(color));
 
-            std::array<UInt16, 192> adds;
-            std::array<UInt16, 192> subs;
+            Array<UInt16, 192> adds;
+            Array<UInt16, 192> subs;
             USize addSize = 0;
             USize subSize = 0;
 
@@ -443,8 +442,8 @@ namespace Sift {
             const USize tableIdx = Arch::refreshTableIdx(color, kingSquare);
             RefreshTableEntry& entry = refreshTable_.entries[tableIdx];
 
-            std::array<USize, 32> adds;
-            std::array<USize, 32> subs;
+            Array<USize, 32> adds;
+            Array<USize, 32> subs;
             USize addSize = 0;
             USize subSize = 0;
 

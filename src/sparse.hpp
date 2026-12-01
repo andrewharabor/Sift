@@ -1,7 +1,6 @@
 #pragma once
 
 #include <algorithm>
-#include <array>
 #include <bit>
 #include <cassert>
 #include <fstream>
@@ -33,7 +32,7 @@ namespace Sift {
     private:
         static constexpr USize CHUNKS = Arch::L1_SIZE / (sizeof(Int32) / sizeof(Int8));
 
-        alignas(SIMD::ALIGNMENT) std::array<UInt16, CHUNKS> indices_ = {};
+        alignas(SIMD::ALIGNMENT) Array<UInt16, CHUNKS> indices_ = {};
 
         __m512i base_ = _mm512_set_epi16(
             // clang-format off
@@ -70,8 +69,8 @@ namespace Sift {
     private:
         static constexpr USize ALIGNMENT = 16;
 
-        alignas(ALIGNMENT) static constexpr MultiArray<UInt16, 256, 8> NONZERO_INDICES = [] {
-            MultiArray<UInt16, 256, 8> indices = {};
+        alignas(ALIGNMENT) static constexpr Array<UInt16, 256, 8> NONZERO_INDICES = [] {
+            Array<UInt16, 256, 8> indices = {};
             for (USize i = 0; i < 256; i++) {
                 USize count = 0;
                 for (UInt8 v = static_cast<UInt8>(i); v != 0; v &= v - 1) {
@@ -86,7 +85,7 @@ namespace Sift {
         static constexpr USize CHUNK_SIZE = 2 * SIMD::CHUNK_INT32;
         static constexpr USize OUTPUTS_PER_CHUNK = CHUNK_SIZE / 8;
 
-        alignas(SIMD::ALIGNMENT) std::array<UInt16, CHUNKS> indices_ = {};
+        alignas(SIMD::ALIGNMENT) Array<UInt16, CHUNKS> indices_ = {};
         Vec128UInt16 base_ = SIMD::zero128UInt16();
         USize count_ = 0;
 

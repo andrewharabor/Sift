@@ -1,7 +1,5 @@
 #pragma once
 
-#include <array>
-
 #include "color.hpp"
 #include "coords.hpp"
 #include "piece.hpp"
@@ -12,10 +10,12 @@ namespace Sift {
     class Arch {
     public:
         static constexpr USize PSQ_FEATURES = 768;
-        static constexpr USize THREAT_FEATURES = 64368;
+        static constexpr USize TI_FEATURES = 59808;
+        static constexpr USize PP_FEATURES = 4560;
+        static constexpr USize THREAT_FEATURES = TI_FEATURES + PP_FEATURES;
         static constexpr Int64 THREAT_OFFSET = 4560;
 
-        static constexpr std::array<USize, 64> KING_BUCKET_LAYOUT = {
+        static constexpr Array<USize, 64> KING_BUCKET_LAYOUT = {
             // clang-format off
             0, 1, 2, 3, 3, 2, 1, 0,
             4, 5, 6, 7, 7, 6, 5, 4,

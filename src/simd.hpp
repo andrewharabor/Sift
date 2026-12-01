@@ -12,9 +12,7 @@
     #include <arm_neon.h>
 #endif
 
-#include <array>
 #include <bit>
-#include <cstring>
 
 #include "types.hpp"
 #include "utils.hpp"
@@ -61,6 +59,8 @@ namespace Sift {
 
     class SIMD {
     public:
+        static constexpr USize ALIGNMENT = 64;
+
         static constexpr USize CHUNK_INT8 = sizeof(VecInt8) / sizeof(Int8);
         static constexpr USize CHUNK_INT16 = sizeof(VecInt16) / sizeof(Int16);
         static constexpr USize CHUNK_INT32 = sizeof(VecInt32) / sizeof(Int32);
@@ -69,12 +69,10 @@ namespace Sift {
 
 #if defined(USE_AVX512)
 
-        static constexpr std::uintptr_t ALIGNMENT = sizeof(__m512i);
-
         static constexpr bool PACK_REORDER = true;
         static constexpr USize PACK_GROUPING = 8;
         static constexpr USize PACK_SIZE = 8;
-        static constexpr std::array<USize, PACK_SIZE> PACK_ORDERING = {0, 2, 4, 6, 1, 3, 5, 7};
+        static constexpr Array<USize, PACK_SIZE> PACK_ORDERING = {0, 2, 4, 6, 1, 3, 5, 7};
 
         static FORCE_INLINE VecUInt8 loadUInt8(const void* ptr) noexcept { return _mm512_load_si512(ptr); }
 
@@ -227,12 +225,10 @@ namespace Sift {
 
 #elif defined(USE_AVX2)
 
-        static constexpr std::uintptr_t ALIGNMENT = sizeof(__m256i);
-
         static constexpr bool PACK_REORDER = true;
         static constexpr USize PACK_GROUPING = 8;
         static constexpr USize PACK_SIZE = 4;
-        static constexpr std::array<USize, PACK_SIZE> PACK_ORDERING = {0, 2, 1, 3};
+        static constexpr Array<USize, PACK_SIZE> PACK_ORDERING = {0, 2, 1, 3};
 
         static FORCE_INLINE VecUInt8 loadUInt8(const void* ptr) noexcept { return _mm256_load_si256(static_cast<const VecUInt8*>(ptr)); }
 
@@ -398,12 +394,10 @@ namespace Sift {
 
 #elif defined(USE_NEON)
 
-        static constexpr std::uintptr_t ALIGNMENT = sizeof(int16x8_t);
-
         static constexpr bool PACK_REORDER = false;
         static constexpr USize PACK_GROUPING = 1;
         static constexpr USize PACK_SIZE = 0;
-        static constexpr std::array<USize, PACK_SIZE> PACK_ORDERING = {};
+        static constexpr Array<USize, PACK_SIZE> PACK_ORDERING = {};
 
         static FORCE_INLINE VecUInt8 loadUInt8(const void* ptr) noexcept { return vld1q_u8(static_cast<const UInt8*>(ptr)); }
 
@@ -504,7 +498,7 @@ namespace Sift {
         static FORCE_INLINE Int32 horizAddInt32(VecInt32 v) noexcept { return vaddvq_s32(v); }
 
         static FORCE_INLINE UInt32 nonzeroMaskUInt8(VecUInt8 v) {
-            alignas(ALIGNMENT) static constexpr std::array<UInt32, 4> MASK = {1, 2, 4, 8};
+            alignas(ALIGNMENT) static constexpr Array<UInt32, 4> MASK = {1, 2, 4, 8};
             return vaddvq_u32(vandq_u32(vtstq_u32(v, v), vld1q_u32(MASK.data())));
         }
 

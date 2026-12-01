@@ -11,12 +11,12 @@
 namespace Sift {
     class Eval {
     public:
-        static Int32 raw(const Position& position, NNUE& nnue, const std::array<Int32, 2>& contempt) noexcept {
+        static Int32 raw(const Position& position, NNUE& nnue, const Array<Int32, 2>& contempt) noexcept {
             const Int32 score = nnue.forward(position) + contempt[position.sideToMove().index()];
             return std::clamp(score, Score::LOSS + 1, Score::WIN - 1);
         }
 
-        static Int32 adjust(Int32 score, const Position& position, const std::array<Int32, 2>& optimism, Int32 correction = 0) noexcept {
+        static Int32 adjust(Int32 score, const Position& position, const Array<Int32, 2>& optimism, Int32 correction = 0) noexcept {
             const Int32 material = EVAL_ADJUST_PAWN_SCALE * position.pieces(PieceType::PAWN).count() +
                                    EVAL_ADJUST_KNIGHT_SCALE * position.pieces(PieceType::KNIGHT).count() +
                                    EVAL_ADJUST_BISHOP_SCALE * position.pieces(PieceType::BISHOP).count() +
@@ -32,8 +32,8 @@ namespace Sift {
             return score;
         }
 
-        static Int32 adjusted(const Position& position, NNUE& nnue, const std::array<Int32, 2>& optimism,
-            const std::array<Int32, 2>& contempt, Int32 correction = 0) noexcept {
+        static Int32 adjusted(const Position& position, NNUE& nnue, const Array<Int32, 2>& optimism, const Array<Int32, 2>& contempt,
+            Int32 correction = 0) noexcept {
             return adjust(raw(position, nnue, contempt), position, optimism, correction);
         }
     };

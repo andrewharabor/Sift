@@ -1,7 +1,6 @@
 #pragma once
 
 #include <algorithm>
-#include <array>
 #include <cstring>
 #include <ranges>
 #include <span>
@@ -16,8 +15,13 @@
 
 namespace Sift {
     class Network {
-    private:
-        static constexpr USize L1_PAIRS = Arch::L1_SIZE / 2;
+    public:
+        static constexpr USize PSQ_INPUT_SIZE = Arch::KING_BUCKET_COUNT * Arch::PSQ_FEATURES;
+        static constexpr USize ACC_SIZE = Arch::L1_SIZE;
+
+        static constexpr USize FT_PSQ_WEIGHT_SIZE = PSQ_INPUT_SIZE * ACC_SIZE;
+        static constexpr USize FT_THREAT_WEIGHT_SIZE = Arch::THREAT_FEATURES * ACC_SIZE;
+        static constexpr USize FT_BIAS_SIZE = ACC_SIZE;
 
         static constexpr USize L1_WEIGHT_SIZE = Arch::OUTPUT_BUCKET_COUNT * Arch::L1_SIZE * Arch::L2_SIZE;
         static constexpr USize L1_BIAS_SIZE = Arch::OUTPUT_BUCKET_COUNT * Arch::L2_SIZE;
@@ -25,6 +29,49 @@ namespace Sift {
         static constexpr USize L2_BIAS_SIZE = Arch::OUTPUT_BUCKET_COUNT * Arch::L3_SIZE;
         static constexpr USize L3_WEIGHT_SIZE = Arch::OUTPUT_BUCKET_COUNT * (Arch::L2_FULL_SIZE + Arch::L3_SIZE);
         static constexpr USize L3_BIAS_SIZE = Arch::OUTPUT_BUCKET_COUNT;
+
+        NET_PARAM(Int16, FT_PSQ_WEIGHT_SIZE, ftPSQWeights);
+        NET_PARAM(Int8, FT_THREAT_WEIGHT_SIZE, ftThreatWeights);
+        NET_PARAM(Int16, FT_BIAS_SIZE, ftBiases);
+
+        inline Int32 forward(const Position& position, std::span<const Int16, ACC_SIZE> friendlyPSQInputs,
+            std::span<const Int16, ACC_SIZE> enemyPSQInputs, std::span<const Int16, ACC_SIZE> friendlyThreatInputs,
+            std::span<const Int16, ACC_SIZE> enemyThreatInputs) const noexcept {
+            const USize outputBucket = Arch::outputBucket(position);
+            SparseIterator sparseIter;
+
+            alignas(SIMD::ALIGNMENT) Array<UInt8, Arch::L1_SIZE> ftOut = {};
+            alignas(SIMD::ALIGNMENT) Array<Float32, Arch::L2_FULL_SIZE> l1Out = {};
+            alignas(SIMD::ALIGNMENT) Array<Float32, Arch::L3_SIZE> l2Out = {};
+            Float32 l3Out = 0.0F;
+
+            activateFT(friendlyPSQInputs, enemyPSQInputs, friendlyThreatInputs, enemyThreatInputs, ftOut, sparseIter);
+            forwardL1(ftOut, l1Out, sparseIter, outputBucket);
+            forwardL2(l1Out, l2Out, outputBucket);
+            forwardL3(l1Out, l2Out, l3Out, outputBucket);
+
+            return static_cast<Int32>(l3Out * static_cast<Float32>(Arch::SCALE));
+        }
+
+        constexpr const Int16* ftPSQWeightPtr(USize featureIdx) const noexcept { return &ftPSQWeights[featureIdx * ACC_SIZE]; }
+
+        constexpr const Int8* ftThreatWeightPtr(USize featureIdx) const noexcept { return &ftThreatWeights[featureIdx * ACC_SIZE]; }
+
+        // FIXME
+        inline bool load(ByteReader& reader) noexcept {
+            return reader.load(ftPSQWeights) && reader.load(ftThreatWeights) && reader.load(ftBiases) && reader.load(l1Weights) &&
+                   reader.load(l1Biases) && reader.load(l2Weights) && reader.load(l2Biases) && reader.load(l3Weights) &&
+                   reader.load(l3Biases);
+        }
+
+        static constexpr USize byteSize() noexcept {
+            return sizeof(Int16) * FT_PSQ_WEIGHT_SIZE + sizeof(Int8) * FT_THREAT_WEIGHT_SIZE + sizeof(Int16) * FT_BIAS_SIZE +
+                   sizeof(Int8) * L1_WEIGHT_SIZE + sizeof(Int32) * L1_BIAS_SIZE + sizeof(Int32) * L2_WEIGHT_SIZE +
+                   sizeof(Int32) * L2_BIAS_SIZE + sizeof(Int32) * L3_WEIGHT_SIZE + sizeof(Int32) * L3_BIAS_SIZE;
+        }
+
+    private:
+        static constexpr USize L1_PAIRS = Arch::L1_SIZE / 2;
 
         NET_PARAM(Int8, L1_WEIGHT_SIZE, l1Weights);
         NET_PARAM(Float32, L1_BIAS_SIZE, l1Biases);
@@ -93,7 +140,7 @@ namespace Sift {
             const VecFloat32 norm = SIMD::setFloat32(Arch::L1_NORMALIZATION);
 
             const Int32* inputs32 = reinterpret_cast<const Int32*>(inputs.data());
-            alignas(SIMD::ALIGNMENT) std::array<VecInt32, Arch::L2_SIZE / SIMD::CHUNK_INT32> matMul = {};
+            alignas(SIMD::ALIGNMENT) Array<VecInt32, Arch::L2_SIZE / SIMD::CHUNK_INT32> matMul = {};
 
             for (USize i = 0; i < sparseIter.count(); i++) {
                 const USize idx = sparseIter.index(i);
@@ -144,7 +191,7 @@ namespace Sift {
             const USize biasOffset = bucket;
 
             constexpr USize CHUNKS = 64 / sizeof(VecFloat32);
-            alignas(SIMD::ALIGNMENT) std::array<VecFloat32, CHUNKS> sums = {};
+            alignas(SIMD::ALIGNMENT) Array<VecFloat32, CHUNKS> sums = {};
 
             for (USize i = 0; i < Arch::L3_SIZE; i += SIMD::CHUNK_FLOAT32 * CHUNKS) {
                 for (USize chunk = 0; chunk < CHUNKS; chunk++) {
@@ -165,68 +212,6 @@ namespace Sift {
             }
 
             output = SIMD::reduceAddFloat32(sums.data()) + l3Biases[biasOffset];
-        }
-
-    public:
-        static constexpr USize PSQ_INPUT_SIZE = Arch::KING_BUCKET_COUNT * Arch::PSQ_FEATURES;
-        static constexpr USize ACC_SIZE = Arch::L1_SIZE;
-
-        static constexpr USize FT_PSQ_WEIGHT_SIZE = PSQ_INPUT_SIZE * ACC_SIZE;
-        static constexpr USize FT_THREAT_WEIGHT_SIZE = Arch::THREAT_FEATURES * ACC_SIZE;
-        static constexpr USize FT_BIAS_SIZE = ACC_SIZE;
-
-        NET_PARAM(Int16, FT_PSQ_WEIGHT_SIZE, ftPSQWeights);
-        NET_PARAM(Int8, FT_THREAT_WEIGHT_SIZE, ftThreatWeights);
-        NET_PARAM(Int16, FT_BIAS_SIZE, ftBiases);
-
-        inline Int32 forward(const Position& position, std::span<const Int16, ACC_SIZE> friendlyPSQInputs,
-            std::span<const Int16, ACC_SIZE> enemyPSQInputs, std::span<const Int16, ACC_SIZE> friendlyThreatInputs,
-            std::span<const Int16, ACC_SIZE> enemyThreatInputs) const noexcept {
-            const USize outputBucket = Arch::outputBucket(position);
-            SparseIterator sparseIter;
-
-            alignas(SIMD::ALIGNMENT) std::array<UInt8, Arch::L1_SIZE> ftOut = {};
-            alignas(SIMD::ALIGNMENT) std::array<Float32, Arch::L2_FULL_SIZE> l1Out = {};
-            alignas(SIMD::ALIGNMENT) std::array<Float32, Arch::L3_SIZE> l2Out = {};
-            Float32 l3Out = 0.0F;
-
-            activateFT(friendlyPSQInputs, enemyPSQInputs, friendlyThreatInputs, enemyThreatInputs, ftOut, sparseIter);
-            forwardL1(ftOut, l1Out, sparseIter, outputBucket);
-            forwardL2(l1Out, l2Out, outputBucket);
-            forwardL3(l1Out, l2Out, l3Out, outputBucket);
-
-            return static_cast<Int32>(l3Out * static_cast<Float32>(Arch::SCALE));
-        }
-
-        template<typename Type>
-        static inline void permuteParam(std::span<Type> param) noexcept {
-            if constexpr (!SIMD::PACK_REORDER) { return; }
-
-            static constexpr USize CHUNK_SIZE = SIMD::PACK_SIZE * SIMD::PACK_GROUPING;
-
-            MultiArray<Type, SIMD::PACK_SIZE, SIMD::PACK_GROUPING> tmp = {};
-            for (USize i = 0; i < param.size(); i += CHUNK_SIZE) {
-                std::copy(&param[i], &param[i] + CHUNK_SIZE, &tmp[0][0]);
-                for (USize j = 0; j < SIMD::PACK_SIZE; j++) {
-                    std::ranges::copy(tmp[SIMD::PACK_ORDERING[j]], &param[i + j * SIMD::PACK_GROUPING]);
-                }
-            }
-        }
-
-        constexpr const Int16* ftPSQWeightPtr(USize featureIdx) const noexcept { return &ftPSQWeights[featureIdx * ACC_SIZE]; }
-
-        constexpr const Int8* ftThreatWeightPtr(USize featureIdx) const noexcept { return &ftThreatWeights[featureIdx * ACC_SIZE]; }
-
-        inline bool load(ByteReader& reader) noexcept {
-            return reader.load(ftPSQWeights) && reader.load(ftThreatWeights) && reader.load(ftBiases) && reader.load(l1Weights) &&
-                   reader.load(l1Biases) && reader.load(l2Weights) && reader.load(l2Biases) && reader.load(l3Weights) &&
-                   reader.load(l3Biases);
-        }
-
-        static constexpr USize byteSize() noexcept {
-            return sizeof(Int16) * FT_PSQ_WEIGHT_SIZE + sizeof(Int8) * FT_THREAT_WEIGHT_SIZE + sizeof(Int16) * FT_BIAS_SIZE +
-                   sizeof(Int8) * L1_WEIGHT_SIZE + sizeof(Int32) * L1_BIAS_SIZE + sizeof(Int32) * L2_WEIGHT_SIZE +
-                   sizeof(Int32) * L2_BIAS_SIZE + sizeof(Int32) * L3_WEIGHT_SIZE + sizeof(Int32) * L3_BIAS_SIZE;
         }
     };
 }

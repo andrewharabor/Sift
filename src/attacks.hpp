@@ -4,7 +4,6 @@
     #include <immintrin.h>
 #endif
 
-#include <array>
 #include <functional>
 #include <mutex>
 #include <tuple>
@@ -248,8 +247,8 @@ namespace Sift {
         static inline Magic ROOK_TABLE[64] = {};
         static inline Magic BISHOP_TABLE[64] = {};
 
-        static inline MultiArray<Bitboard, 64, 64> SQUARES_BETWEEN_BITBOARDS = {};
-        static inline MultiArray<Bitboard, 64, 64> SQUARES_ALIGNED_BITBOARDS = {};
+        static inline Array<Bitboard, 64, 64> SQUARES_BETWEEN_BITBOARDS = {};
+        static inline Array<Bitboard, 64, 64> SQUARES_ALIGNED_BITBOARDS = {};
 
         static void initSliders(Square square, Magic table[], [[maybe_unused]] UInt64 magic,
             const std::function<Bitboard(Square, Bitboard)>& attacks) {
@@ -299,9 +298,9 @@ namespace Sift {
             return attacks;
         }
 
-        static std::pair<MultiArray<Bitboard, 64, 64>, MultiArray<Bitboard, 64, 64>> initSquarePaths() noexcept {
-            MultiArray<Bitboard, 64, 64> betweenBitboards = {};
-            MultiArray<Bitboard, 64, 64> alignedBitboards = {};
+        static std::pair<Array<Bitboard, 64, 64>, Array<Bitboard, 64, 64>> initSquarePaths() noexcept {
+            Array<Bitboard, 64, 64> betweenBitboards = {};
+            Array<Bitboard, 64, 64> alignedBitboards = {};
 
             auto path = [](PieceType pieceType, Square square, Bitboard occupied) {
                 if (pieceType == PieceType::BISHOP) {

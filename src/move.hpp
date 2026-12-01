@@ -1,7 +1,6 @@
 #pragma once
 
 #include <algorithm>
-#include <array>
 #include <cassert>
 #include <string>
 #include <string_view>
@@ -160,7 +159,7 @@ namespace Sift {
         }
 
     private:
-        std::array<Move, MAX_MOVES> moveList_;
+        Array<Move, MAX_MOVES> moveList_;
         USize size_ = 0;
     };
 }

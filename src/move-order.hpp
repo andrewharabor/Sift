@@ -1,7 +1,6 @@
 #pragma once
 
 #include <algorithm>
-#include <array>
 #include <compare>
 #include <limits>
 #include <span>
@@ -218,7 +217,7 @@ namespace Sift {
         MoveOrderStage stage_;
 
         MoveList& moves_;
-        std::array<Int32, MoveList::MAX_MOVES> moveScores_;
+        Array<Int32, MoveList::MAX_MOVES> moveScores_;
 
         const Position& position_;
         const History& history_;

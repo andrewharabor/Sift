@@ -1,7 +1,6 @@
 #pragma once
 
 #include <algorithm>
-#include <array>
 #include <cassert>
 #include <span>
 
@@ -17,7 +16,7 @@
 namespace Sift {
     class Accumulator {
     private:
-        alignas(SIMD::ALIGNMENT) MultiArray<Int16, 2, Network::ACC_SIZE> data_;
+        alignas(SIMD::ALIGNMENT) Array<Int16, 2, Network::ACC_SIZE> data_;
 
     public:
         Accumulator() noexcept : data_() {}
@@ -179,8 +178,8 @@ namespace Sift {
     struct UpdatableAccumulator {
         Accumulator psqAcc;
         Accumulator threatAcc;
-        std::array<bool, 2> psqDirty;
-        std::array<bool, 2> threatDirty;
+        Array<bool, 2> psqDirty;
+        Array<bool, 2> threatDirty;
         Updates updates;
 
         constexpr void setPSQDirty() noexcept { psqDirty[0] = psqDirty[1] = true; }
@@ -210,8 +209,8 @@ namespace Sift {
 
     struct RefreshTableEntry {
         Accumulator acc = Accumulator();
-        MultiArray<Bitboard, 2, 6> pieceBitboards = {};
-        MultiArray<Bitboard, 2, 2> occupancyBitboards = {};
+        Array<Bitboard, 2, 6> pieceBitboards = {};
+        Array<Bitboard, 2, 2> occupancyBitboards = {};
 
         constexpr Bitboard pieces(Color color, Piece piece) const noexcept {
             assert(color != Color::NONE);
@@ -234,7 +233,7 @@ namespace Sift {
     };
 
     struct RefreshTable {
-        std::array<RefreshTableEntry, Arch::REFRESH_TABLE_SIZE> entries = {};
+        Array<RefreshTableEntry, Arch::REFRESH_TABLE_SIZE> entries = {};
 
         inline void init(const Network* network) noexcept {
             for (auto& entry : entries) {

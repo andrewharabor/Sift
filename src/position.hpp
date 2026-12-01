@@ -1,6 +1,5 @@
 #pragma once
 
-#include <array>
 #include <bit>
 #include <string>
 #include <string_view>
@@ -365,7 +364,7 @@ namespace Sift {
 
         constexpr Bitboard winningThreats() const noexcept { return state().winningThreats; }
 
-        constexpr const std::array<Piece, 64>& mailbox() const noexcept { return mailbox_; }
+        constexpr const Array<Piece, 64>& mailbox() const noexcept { return mailbox_; }
 
         constexpr Bitboard castlingPath(CastlingRights::Side castlingSide) const noexcept {
             return CASTLING_PATH_BITBOARDS[CastlingRights::hashIndex(castlingSide)];
@@ -1178,7 +1177,7 @@ namespace Sift {
     private:
         static constexpr USize RESERVED_STATES = 256;
 
-        static constexpr std::array<Bitboard, 4> CASTLING_PATH_BITBOARDS = {Bitboard(Square::F1) | Bitboard(Square::G1),
+        static constexpr Array<Bitboard, 4> CASTLING_PATH_BITBOARDS = {Bitboard(Square::F1) | Bitboard(Square::G1),
             Bitboard(Square::B1) | Bitboard(Square::C1) | Bitboard(Square::D1), Bitboard(Square::F8) | Bitboard(Square::G8),
             Bitboard(Square::B8) | Bitboard(Square::C8) | Bitboard(Square::D8)};
 
@@ -1195,21 +1194,21 @@ namespace Sift {
 
             UInt64 hash;
             UInt64 pawnHash;
-            std::array<UInt64, 2> nonPawnHashes;
+            Array<UInt64, 2> nonPawnHashes;
             UInt64 minorPieceHash;
             UInt64 majorPieceHash;
 
             UInt8 checks;
             Bitboard checkMask;
 
-            std::array<Bitboard, 2> diagonalPinMask;
-            std::array<Bitboard, 2> orthogonalPinMask;
-            std::array<Bitboard, 2> pinners;
+            Array<Bitboard, 2> diagonalPinMask;
+            Array<Bitboard, 2> orthogonalPinMask;
+            Array<Bitboard, 2> pinners;
 
             Bitboard threats;
             Bitboard winningThreats;
 
-            std::array<Bitboard, 4> checkZones;
+            Array<Bitboard, 4> checkZones;
         };
 
         struct DummyObserver {
@@ -1228,9 +1227,9 @@ namespace Sift {
 
         std::vector<State> states_;
 
-        std::array<Bitboard, 6> pieceBitboards_;
-        std::array<Bitboard, 2> occupancyBitboards_;
-        std::array<Piece, 64> mailbox_;
+        Array<Bitboard, 6> pieceBitboards_;
+        Array<Bitboard, 2> occupancyBitboards_;
+        Array<Piece, 64> mailbox_;
 
         Color sideToMove_;
         UInt16 ply_;

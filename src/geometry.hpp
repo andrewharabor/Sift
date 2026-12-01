@@ -4,7 +4,6 @@
     #error Unsupported architecture: no SIMD extension found!
 #endif
 
-#include <array>
 #include <span>
 #include <utility>
 
@@ -35,7 +34,7 @@ namespace Sift {
 #elif defined(USE_AVX2)
 
     struct Vector {
-        std::array<__m256i, 2> raw;
+        Array<__m256i, 2> raw;
 
         FORCE_INLINE Vector flipped() const noexcept { return Vector{{raw[1], raw[0]}}; }
 
@@ -112,8 +111,8 @@ namespace Sift {
             static constexpr Bit KING = 1 << 6;
         };
 
-        static constexpr MultiArray<UInt8, 64, 64> PERMUTATIONS = [] {
-            constexpr std::array<UInt8, 64> OFFSETS = {
+        static constexpr Array<UInt8, 64, 64> PERMUTATIONS = [] {
+            constexpr Array<UInt8, 64> OFFSETS = {
                 // clang-format off
                 0x1F, 0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70,
                 0x21, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77,
@@ -126,7 +125,7 @@ namespace Sift {
                 // clang-format on
             };
 
-            MultiArray<UInt8, 64, 64> perm = {};
+            Array<UInt8, 64, 64> perm = {};
             for (UInt8 square = 0; square < 64; square++) {
                 for (UInt8 i = 0; i < 64; i++) {
                     const UInt8 wideSquare = square + (square & 0x38);
@@ -139,8 +138,8 @@ namespace Sift {
             return perm;
         }();
 
-        static constexpr std::array<Bit, 16> PIECE_BITS = [] {
-            std::array<Bit, 16> bits = {};
+        static constexpr Array<Bit, 16> PIECE_BITS = [] {
+            Array<Bit, 16> bits = {};
             bits[static_cast<USize>(Piece::WHITE_PAWN)] = Bits::WHITE_PAWN;
             bits[static_cast<USize>(Piece::BLACK_PAWN)] = Bits::BLACK_PAWN;
             bits[static_cast<USize>(Piece::WHITE_KNIGHT)] = Bits::KNIGHT;
@@ -157,8 +156,8 @@ namespace Sift {
             return bits;
         }();
 
-        static constexpr std::array<BitRays, 12> OUTGOING_THREATS = [] {
-            std::array<BitRays, 12> threats = {};
+        static constexpr Array<BitRays, 12> OUTGOING_THREATS = [] {
+            Array<BitRays, 12> threats = {};
             threats[static_cast<USize>(Piece::WHITE_PAWN)] = 0x0200000000000200;
             threats[static_cast<USize>(Piece::BLACK_PAWN)] = 0x0000020002000000;
             threats[static_cast<USize>(Piece::WHITE_KNIGHT)] = 0x0101010101010101;
@@ -174,7 +173,7 @@ namespace Sift {
             return threats;
         }();
 
-        static constexpr std::array<Bit, 64> INCOMING_THREAT_MASK = [] {
+        static constexpr Array<Bit, 64> INCOMING_THREAT_MASK = [] {
             constexpr Bit KNIGHT = Bits::KNIGHT;
             constexpr Bit ORTHOGONAL = Bits::ROOK | Bits::QUEEN;
             constexpr Bit DIAGONAL = Bits::BISHOP | Bits::QUEEN;
@@ -182,7 +181,7 @@ namespace Sift {
             constexpr Bit WHITE_PAWN_NEAR = Bits::WHITE_PAWN | DIAGONAL;
             constexpr Bit BLACK_PAWN_NEAR = Bits::BLACK_PAWN | DIAGONAL;
 
-            std::array<Bit, 64> threats = {
+            Array<Bit, 64> threats = {
                 // clang-format off
                 KNIGHT, ORTHOGONAL_NEAR, ORTHOGONAL, ORTHOGONAL, ORTHOGONAL, ORTHOGONAL, ORTHOGONAL, ORTHOGONAL,
                 KNIGHT, BLACK_PAWN_NEAR, DIAGONAL, DIAGONAL, DIAGONAL, DIAGONAL, DIAGONAL, DIAGONAL,
@@ -197,11 +196,11 @@ namespace Sift {
             return threats;
         }();
 
-        static constexpr std::array<Bit, 64> INCOMING_SLIDER_MASK = [] {
+        static constexpr Array<Bit, 64> INCOMING_SLIDER_MASK = [] {
             constexpr Bit ORTHOGONAL = Bits::ROOK | Bits::QUEEN;
             constexpr Bit DIAGONAL = Bits::BISHOP | Bits::QUEEN;
             constexpr Bit NONE = 0x80;
-            std::array<Bit, 64> sliders = {
+            Array<Bit, 64> sliders = {
                 // clang-format off
                 NONE, ORTHOGONAL, ORTHOGONAL, ORTHOGONAL, ORTHOGONAL, ORTHOGONAL, ORTHOGONAL, ORTHOGONAL,
                 NONE, DIAGONAL, DIAGONAL, DIAGONAL, DIAGONAL, DIAGONAL, DIAGONAL, DIAGONAL,
@@ -306,9 +305,9 @@ namespace Sift {
 
         static FORCE_INLINE std::pair<Vector, Vector> permuteMailbox(const Permutation& perm, const std::span<const Piece, 64> mailbox,
             Square ignore) noexcept {
-            const auto iota = Vector::cast(std::array<UInt8, 64>{{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
-                21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51,
-                52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63}});
+            const auto iota = Vector::cast(Array<UInt8, 64>{{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21,
+                22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52,
+                53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63}});
             const auto ignoreVec = _mm256_set1_epi8(static_cast<Int8>(ignore.index()));
             const auto noneVec = _mm256_set1_epi8(static_cast<Int8>(Piece::NONE));
             const auto mailboxVec = Vector::load(mailbox.data());
@@ -373,9 +372,9 @@ namespace Sift {
 
         static FORCE_INLINE std::pair<Vector, Vector> permuteMailbox(const Permutation& perm, const std::span<const Piece, 64> mailbox,
             Square ignore) {
-            const auto iota = Vector::cast(std::array<UInt8, 64>{{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
-                21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51,
-                52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63}});
+            const auto iota = Vector::cast(Array<UInt8, 64>{{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21,
+                22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52,
+                53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63}});
             const auto ignoreVec = vdupq_n_u8(static_cast<UInt8>(ignore.index()));
             const auto noneVec = vdupq_n_u8(static_cast<UInt8>(Piece::NONE));
             const auto mailboxVec = Vector::load(mailbox.data());

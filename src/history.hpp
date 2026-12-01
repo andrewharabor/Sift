@@ -1,7 +1,6 @@
 #pragma once
 
 #include <algorithm>
-#include <array>
 #include <atomic>
 #include <cassert>
 #include <cstring>
@@ -40,7 +39,7 @@ namespace Sift {
         Int16 value_;
     };
 
-    using ContHistSubtable = MultiArray<HistEntry, 12, 64>;
+    using ContHistSubtable = Array<HistEntry, 12, 64>;
 
     class CorrHistEntry {
     public:
@@ -62,7 +61,7 @@ namespace Sift {
         Int16 value_;
     };
 
-    using ContCorrHistSubtable = MultiArray<CorrHistEntry, 12, 64>;
+    using ContCorrHistSubtable = Array<CorrHistEntry, 12, 64>;
 
     class SharedCorrHistEntry {
     public:
@@ -87,16 +86,16 @@ namespace Sift {
     constexpr USize PAWN_HIST_SIZE = 8192;
     constexpr USize CORR_HIST_SIZE = 16384;
 
-    using SharedCorrHistTable = MultiArray<SharedCorrHistEntry, 2, CORR_HIST_SIZE>;
+    using SharedCorrHistTable = Array<SharedCorrHistEntry, 2, CORR_HIST_SIZE>;
 
-    using MainHistTable = MultiArray<HistEntry, 2, 4096, 2, 2>;
-    using PawnHistTable = MultiArray<HistEntry, PAWN_HIST_SIZE, 12, 64>;
-    using CaptHistTable = MultiArray<HistEntry, 7, 12, 64, 2, 2>;
-    using ContHistTable = MultiArray<ContHistSubtable, 12, 64>;
-    using ContCorrHistTable = MultiArray<ContCorrHistSubtable, 12, 64>;
+    using MainHistTable = Array<HistEntry, 2, 4096, 2, 2>;
+    using PawnHistTable = Array<HistEntry, PAWN_HIST_SIZE, 12, 64>;
+    using CaptHistTable = Array<HistEntry, 7, 12, 64, 2, 2>;
+    using ContHistTable = Array<ContHistSubtable, 12, 64>;
+    using ContCorrHistTable = Array<ContCorrHistSubtable, 12, 64>;
 
     using PawnCorrHistTable = SharedCorrHistTable;
-    using NonPawnCorrHistTable = std::array<SharedCorrHistTable, 2>;
+    using NonPawnCorrHistTable = Array<SharedCorrHistTable, 2>;
     using MinorPieceCorrHistTable = SharedCorrHistTable;
     using MajorPieceCorrHistTable = SharedCorrHistTable;
     using WinningThreatsCorrHistTable = SharedCorrHistTable;
