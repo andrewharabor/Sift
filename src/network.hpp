@@ -170,8 +170,8 @@ namespace Sift {
 
             std::memcpy(outputs.data(), &l2Biases[biasOffset], outputs.size_bytes());
 
-            for (USize i = 0; i < Arch::L2_FULL_SIZE; i += SIMD::CHUNK_FLOAT32) {
-                const VecFloat32 input = SIMD::loadFloat32(&inputs[i]);
+            for (USize i = 0; i < Arch::L2_FULL_SIZE; i++) {
+                const VecFloat32 input = SIMD::setFloat32(inputs[i]);
                 for (USize j = 0; j < Arch::L3_SIZE; j += SIMD::CHUNK_FLOAT32) {
                     const VecFloat32 weight = SIMD::loadFloat32(&l2Weights[weightOffset + i * Arch::L3_SIZE + j]);
                     SIMD::storeFloat32(&outputs[j], SIMD::mulAddAdjFloat32(input, weight, SIMD::loadFloat32(&outputs[j])));
