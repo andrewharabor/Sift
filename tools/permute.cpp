@@ -69,7 +69,7 @@ void permuteWeights() {
 
         __m128i registers[SIMD::PACK_SIZE];
 
-        for (USize limit : {1ULL, Arch::KING_BUCKET_COUNT * Arch::PSQ_FEATURES}) {
+        for (USize limit : {1UL, Arch::KING_BUCKET_COUNT * Arch::PSQ_FEATURES}) {
             __m128i* vec = reinterpret_cast<__m128i*>(
                 (limit == 1) ? reinterpret_cast<Int16*>(weights.ftBiases) : reinterpret_cast<Int16*>(weights.ftPSQWeights));
             for (USize i = 0; i < limit * Arch::L1_SIZE / WEIGHTS_PER_PACK; i += SIMD::PACK_SIZE) {
