@@ -71,22 +71,26 @@ namespace Sift {
         static constexpr USize PACK_SIZE = 8;
         static constexpr Array<USize, PACK_SIZE> PACK_PERM = {0, 2, 4, 6, 1, 3, 5, 7};
 
-        static FORCE_INLINE VecUInt8 loadUInt8(const void* ptr) noexcept { return _mm512_load_si512(ptr); }
+        static FORCE_INLINE VecUInt8 loadUInt8(const void* ptr) noexcept {
+            return _mm512_load_si512(reinterpret_cast<const VecUInt8*>(ptr));
+        }
 
         static FORCE_INLINE void storeUInt8(void* ptr, VecUInt8 v) noexcept { _mm512_store_si512(reinterpret_cast<VecUInt8*>(ptr), v); }
 
         static FORCE_INLINE VecUInt8 zeroUInt8() noexcept { return _mm512_setzero_si512(); }
 
-        static FORCE_INLINE VecUInt16 loadUInt16(const void* ptr) noexcept { return _mm512_load_si512(ptr); }
+        static FORCE_INLINE VecUInt16 loadUInt16(const void* ptr) noexcept {
+            return _mm512_load_si512(reinterpret_cast<const VecUInt16*>(ptr));
+        }
 
         static FORCE_INLINE void storeUInt16(void* ptr, VecUInt16 v) noexcept { _mm512_store_si512(reinterpret_cast<VecUInt16*>(ptr), v); }
 
         static FORCE_INLINE VecUInt16 zeroUInt16() noexcept { return _mm512_setzero_si512(); }
 
-        static FORCE_INLINE VecInt8 loadInt8(const void* ptr) noexcept { return _mm512_load_si512(ptr); }
+        static FORCE_INLINE VecInt8 loadInt8(const void* ptr) noexcept { return _mm512_load_si512(reinterpret_cast<const VecInt8*>(ptr)); }
 
         static FORCE_INLINE VecInt16 widenLoadInt8(const void* ptr) noexcept {
-            return _mm512_cvtepi8_epi16(_mm256_loadu_si256(static_cast<const __m256i*>(ptr)));
+            return _mm512_cvtepi8_epi16(_mm256_loadu_si256(reinterpret_cast<const __m256i*>(ptr)));
         }
 
         static FORCE_INLINE void storeInt8(void* ptr, VecInt8 v) noexcept { _mm512_store_si512(reinterpret_cast<VecInt8*>(ptr), v); }
@@ -105,7 +109,9 @@ namespace Sift {
 
         static FORCE_INLINE VecInt8 subInt8(VecInt8 a, VecInt8 b) noexcept { return _mm512_sub_epi8(a, b); }
 
-        static FORCE_INLINE VecInt16 loadInt16(const void* ptr) noexcept { return _mm512_load_si512(ptr); }
+        static FORCE_INLINE VecInt16 loadInt16(const void* ptr) noexcept {
+            return _mm512_load_si512(reinterpret_cast<const VecInt16*>(ptr));
+        }
 
         static FORCE_INLINE void storeInt16(void* ptr, VecInt16 v) noexcept { _mm512_store_si512(reinterpret_cast<VecInt16*>(ptr), v); }
 
@@ -141,7 +147,9 @@ namespace Sift {
 
         static FORCE_INLINE VecUInt8 packUsInt16(VecInt16 a, VecInt16 b) noexcept { return _mm512_packus_epi16(a, b); }
 
-        static FORCE_INLINE VecInt32 loadInt32(const void* ptr) noexcept { return _mm512_load_si512(ptr); }
+        static FORCE_INLINE VecInt32 loadInt32(const void* ptr) noexcept {
+            return _mm512_load_si512(reinterpret_cast<const VecInt32*>(ptr));
+        }
 
         static FORCE_INLINE void storeInt32(void* ptr, VecInt32 v) noexcept { _mm512_store_si512(reinterpret_cast<VecInt32*>(ptr), v); }
 
@@ -196,7 +204,9 @@ namespace Sift {
 
         static FORCE_INLINE VecFloat32 castInt32(VecInt32 v) { return _mm512_cvtepi32_ps(v); }
 
-        static FORCE_INLINE VecFloat32 loadFloat32(const void* ptr) noexcept { return _mm512_loadu_ps(ptr); }
+        static FORCE_INLINE VecFloat32 loadFloat32(const void* ptr) noexcept {
+            return _mm512_loadu_ps(reinterpret_cast<const Float32*>(ptr));
+        }
 
         static FORCE_INLINE void storeFloat32(void* ptr, VecFloat32 v) noexcept { _mm512_storeu_ps(reinterpret_cast<Float32*>(ptr), v); }
 
@@ -228,22 +238,26 @@ namespace Sift {
         static constexpr USize PACK_SIZE = 4;
         static constexpr Array<USize, PACK_SIZE> PACK_PERM = {0, 2, 1, 3};
 
-        static FORCE_INLINE VecUInt8 loadUInt8(const void* ptr) noexcept { return _mm256_load_si256(static_cast<const VecUInt8*>(ptr)); }
+        static FORCE_INLINE VecUInt8 loadUInt8(const void* ptr) noexcept {
+            return _mm256_load_si256(reinterpret_cast<const VecUInt8*>(ptr));
+        }
 
         static FORCE_INLINE void storeUInt8(void* ptr, VecUInt8 v) noexcept { _mm256_store_si256(reinterpret_cast<VecUInt8*>(ptr), v); }
 
         static FORCE_INLINE VecUInt8 zeroUInt8() noexcept { return _mm256_setzero_si256(); }
 
-        static FORCE_INLINE VecUInt16 loadUInt16(const void* ptr) noexcept { return _mm256_load_si256(static_cast<const VecUInt16*>(ptr)); }
+        static FORCE_INLINE VecUInt16 loadUInt16(const void* ptr) noexcept {
+            return _mm256_load_si256(reinterpret_cast<const VecUInt16*>(ptr));
+        }
 
         static FORCE_INLINE void storeUInt16(void* ptr, VecUInt16 v) noexcept { _mm256_store_si256(reinterpret_cast<VecUInt16*>(ptr), v); }
 
         static FORCE_INLINE VecUInt16 zeroUInt16() noexcept { return _mm256_setzero_si256(); }
 
-        static FORCE_INLINE VecInt8 loadInt8(const void* ptr) noexcept { return _mm256_load_si256(static_cast<const VecInt8*>(ptr)); }
+        static FORCE_INLINE VecInt8 loadInt8(const void* ptr) noexcept { return _mm256_load_si256(reinterpret_cast<const VecInt8*>(ptr)); }
 
         static FORCE_INLINE VecInt16 widenLoadInt8(const void* ptr) noexcept {
-            return _mm256_cvtepi8_epi16(_mm_loadu_si128(static_cast<const __m128i*>(ptr)));
+            return _mm256_cvtepi8_epi16(_mm_loadu_si128(reinterpret_cast<const __m128i*>(ptr)));
         }
 
         static FORCE_INLINE void storeInt8(void* ptr, VecInt8 v) noexcept { _mm256_store_si256(reinterpret_cast<VecInt8*>(ptr), v); }
@@ -262,7 +276,9 @@ namespace Sift {
 
         static FORCE_INLINE VecInt8 subInt8(VecInt8 a, VecInt8 b) noexcept { return _mm256_sub_epi8(a, b); }
 
-        static FORCE_INLINE VecInt16 loadInt16(const void* ptr) noexcept { return _mm256_load_si256(static_cast<const VecInt16*>(ptr)); }
+        static FORCE_INLINE VecInt16 loadInt16(const void* ptr) noexcept {
+            return _mm256_load_si256(reinterpret_cast<const VecInt16*>(ptr));
+        }
 
         static FORCE_INLINE void storeInt16(void* ptr, VecInt16 v) noexcept { _mm256_store_si256(reinterpret_cast<VecInt16*>(ptr), v); }
 
@@ -294,7 +310,9 @@ namespace Sift {
 
         static FORCE_INLINE VecUInt8 packUsInt16(VecInt16 a, VecInt16 b) noexcept { return _mm256_packus_epi16(a, b); }
 
-        static FORCE_INLINE VecInt32 loadInt32(const void* ptr) noexcept { return _mm256_load_si256(static_cast<const VecInt32*>(ptr)); }
+        static FORCE_INLINE VecInt32 loadInt32(const void* ptr) noexcept {
+            return _mm256_load_si256(reinterpret_cast<const VecInt32*>(ptr));
+        }
 
         static FORCE_INLINE void storeInt32(void* ptr, VecInt32 v) noexcept { _mm256_store_si256(reinterpret_cast<VecInt32*>(ptr), v); }
 
@@ -357,7 +375,9 @@ namespace Sift {
 
         static FORCE_INLINE VecFloat32 castInt32(VecInt32 v) { return _mm256_cvtepi32_ps(v); }
 
-        static FORCE_INLINE VecFloat32 loadFloat32(const void* ptr) noexcept { return _mm256_loadu_ps(ptr); }
+        static FORCE_INLINE VecFloat32 loadFloat32(const void* ptr) noexcept {
+            return _mm256_loadu_ps(reinterpret_cast<const Float32*>(ptr));
+        }
 
         static FORCE_INLINE void storeFloat32(void* ptr, VecFloat32 v) noexcept { _mm256_storeu_ps(reinterpret_cast<Float32*>(ptr), v); }
 
@@ -380,7 +400,7 @@ namespace Sift {
         static FORCE_INLINE VecFloat32 mulAddAdjFloat32(VecFloat32 a, VecFloat32 b, VecFloat32 c) { return _mm256_fmadd_ps(a, b, c); }
 
         static FORCE_INLINE Float32 reduceAddFloat32(void* ptr) {
-            VecFloat32* floatPtr = static_cast<VecFloat32*>(ptr);
+            VecFloat32* floatPtr = reinterpret_cast<VecFloat32*>(ptr);
             floatPtr[0] = _mm256_add_ps(floatPtr[0], floatPtr[1]);
             __m128 high = _mm256_extractf128_ps(floatPtr[0], 1);
             __m128 low = _mm256_castps256_ps128(floatPtr[0]);
@@ -398,21 +418,23 @@ namespace Sift {
         static constexpr USize PACK_SIZE = 0;
         static constexpr Array<USize, PACK_SIZE> PACK_PERM = {};
 
-        static FORCE_INLINE VecUInt8 loadUInt8(const void* ptr) noexcept { return vld1q_u8(static_cast<const UInt8*>(ptr)); }
+        static FORCE_INLINE VecUInt8 loadUInt8(const void* ptr) noexcept { return vld1q_u8(reinterpret_cast<const UInt8*>(ptr)); }
 
         static FORCE_INLINE void storeUInt8(void* ptr, VecUInt8 v) noexcept { vst1q_u8(reinterpret_cast<UInt8*>(ptr), v); }
 
         static FORCE_INLINE VecUInt8 zeroUInt8() noexcept { return vdupq_n_u8(0); }
 
-        static FORCE_INLINE VecUInt16 loadUInt16(const void* ptr) noexcept { return vld1q_u16(static_cast<const UInt16*>(ptr)); }
+        static FORCE_INLINE VecUInt16 loadUInt16(const void* ptr) noexcept { return vld1q_u16(reinterpret_cast<const UInt16*>(ptr)); }
 
         static FORCE_INLINE void storeUInt16(void* ptr, VecUInt16 v) noexcept { vst1q_u16(reinterpret_cast<UInt16*>(ptr), v); }
 
         static FORCE_INLINE VecUInt16 zeroUInt16() noexcept { return vdupq_n_u16(0); }
 
-        static FORCE_INLINE VecInt8 loadInt8(const void* ptr) noexcept { return vld1q_s8(static_cast<const Int8*>(ptr)); }
+        static FORCE_INLINE VecInt8 loadInt8(const void* ptr) noexcept { return vld1q_s8(reinterpret_cast<const Int8*>(ptr)); }
 
-        static FORCE_INLINE VecInt16 widenLoadInt8(const void* ptr) noexcept { return vmovl_s8(vld1_s8(static_cast<const Int8*>(ptr))); }
+        static FORCE_INLINE VecInt16 widenLoadInt8(const void* ptr) noexcept {
+            return vmovl_s8(vld1_s8(reinterpret_cast<const Int8*>(ptr)));
+        }
 
         static FORCE_INLINE void storeInt8(void* ptr, VecInt8 v) noexcept { vst1q_s8(reinterpret_cast<Int8*>(ptr), v); }
 
@@ -430,7 +452,7 @@ namespace Sift {
 
         static FORCE_INLINE VecInt8 subInt8(VecInt8 a, VecInt8 b) noexcept { return vsubq_s8(a, b); }
 
-        static FORCE_INLINE VecInt16 loadInt16(const void* ptr) noexcept { return vld1q_s16(static_cast<const Int16*>(ptr)); }
+        static FORCE_INLINE VecInt16 loadInt16(const void* ptr) noexcept { return vld1q_s16(reinterpret_cast<const Int16*>(ptr)); }
 
         static FORCE_INLINE void storeInt16(void* ptr, VecInt16 v) noexcept { vst1q_s16(reinterpret_cast<Int16*>(ptr), v); }
 
@@ -466,7 +488,7 @@ namespace Sift {
 
         static FORCE_INLINE VecUInt8 packUsInt16(VecInt16 a, VecInt16 b) noexcept { return vcombine_u8(vqmovun_s16(a), vqmovun_s16(b)); }
 
-        static FORCE_INLINE VecInt32 loadInt32(const void* ptr) noexcept { return vld1q_s32(static_cast<const Int32*>(ptr)); }
+        static FORCE_INLINE VecInt32 loadInt32(const void* ptr) noexcept { return vld1q_s32(reinterpret_cast<const Int32*>(ptr)); }
 
         static FORCE_INLINE void storeInt32(void* ptr, VecInt32 v) noexcept { vst1q_s32(reinterpret_cast<Int32*>(ptr), v); }
 
@@ -521,7 +543,7 @@ namespace Sift {
 
         static FORCE_INLINE VecFloat32 castInt32(VecInt32 v) { return vcvtq_f32_s32(v); }
 
-        static FORCE_INLINE VecFloat32 loadFloat32(const void* ptr) noexcept { return vld1q_f32(static_cast<const Float32*>(ptr)); }
+        static FORCE_INLINE VecFloat32 loadFloat32(const void* ptr) noexcept { return vld1q_f32(reinterpret_cast<const Float32*>(ptr)); }
 
         static FORCE_INLINE void storeFloat32(void* ptr, VecFloat32 v) noexcept { vst1q_f32(reinterpret_cast<Float32*>(ptr), v); }
 
@@ -562,7 +584,7 @@ namespace Sift {
 #if defined(USE_AVX512) || defined(USE_AVX2)
 
         static FORCE_INLINE Vec128UInt16 load128UInt16(const void* ptr) noexcept {
-            return _mm_load_si128(static_cast<const __m128i*>(ptr));
+            return _mm_load_si128(reinterpret_cast<const __m128i*>(ptr));
         }
 
         static FORCE_INLINE void usStore128UInt16(void* ptr, Vec128UInt16 v) noexcept {
@@ -577,7 +599,7 @@ namespace Sift {
 
 #elif defined(USE_NEON)
 
-        static FORCE_INLINE Vec128UInt16 load128UInt16(const void* ptr) noexcept { return vld1q_u16(static_cast<const UInt16*>(ptr)); }
+        static FORCE_INLINE Vec128UInt16 load128UInt16(const void* ptr) noexcept { return vld1q_u16(reinterpret_cast<const UInt16*>(ptr)); }
 
         static FORCE_INLINE void usStore128UInt16(void* ptr, Vec128UInt16 v) noexcept {
             return vst1q_u16(reinterpret_cast<UInt16*>(ptr), v);
