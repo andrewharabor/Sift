@@ -57,7 +57,6 @@ namespace Sift {
 
         constexpr const Int8* ftThreatWeightPtr(USize featureIdx) const noexcept { return &ftThreatWeights[featureIdx * ACC_SIZE]; }
 
-        // FIXME
         inline bool load(ByteReader& reader) noexcept {
             return reader.load(ftPSQWeights) && reader.load(ftThreatWeights) && reader.load(ftBiases) && reader.load(l1Weights) &&
                    reader.load(l1Biases) && reader.load(l2Weights) && reader.load(l2Biases) && reader.load(l3Weights) &&

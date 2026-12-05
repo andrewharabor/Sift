@@ -12,8 +12,6 @@
     #include <arm_neon.h>
 #endif
 
-#include <bit>
-
 #include "types.hpp"
 #include "utils.hpp"
 
@@ -59,8 +57,6 @@ namespace Sift {
 
     class SIMD {
     public:
-        static constexpr USize ALIGNMENT = 64;
-
         static constexpr USize CHUNK_INT8 = sizeof(VecInt8) / sizeof(Int8);
         static constexpr USize CHUNK_INT16 = sizeof(VecInt16) / sizeof(Int16);
         static constexpr USize CHUNK_INT32 = sizeof(VecInt32) / sizeof(Int32);
@@ -69,10 +65,11 @@ namespace Sift {
 
 #if defined(USE_AVX512)
 
+        static constexpr USize ALIGNMENT = sizeof(__m512i);
+
         static constexpr bool PACK_REORDER = true;
-        static constexpr USize PACK_GROUPING = 8;
         static constexpr USize PACK_SIZE = 8;
-        static constexpr Array<USize, PACK_SIZE> PACK_ORDERING = {0, 2, 4, 6, 1, 3, 5, 7};
+        static constexpr Array<USize, PACK_SIZE> PACK_PERM = {0, 2, 4, 6, 1, 3, 5, 7};
 
         static FORCE_INLINE VecUInt8 loadUInt8(const void* ptr) noexcept { return _mm512_load_si512(ptr); }
 
@@ -225,10 +222,11 @@ namespace Sift {
 
 #elif defined(USE_AVX2)
 
+        static constexpr USize ALIGNMENT = sizeof(__m256i);
+
         static constexpr bool PACK_REORDER = true;
-        static constexpr USize PACK_GROUPING = 8;
         static constexpr USize PACK_SIZE = 4;
-        static constexpr Array<USize, PACK_SIZE> PACK_ORDERING = {0, 2, 1, 3};
+        static constexpr Array<USize, PACK_SIZE> PACK_PERM = {0, 2, 1, 3};
 
         static FORCE_INLINE VecUInt8 loadUInt8(const void* ptr) noexcept { return _mm256_load_si256(static_cast<const VecUInt8*>(ptr)); }
 
@@ -394,10 +392,11 @@ namespace Sift {
 
 #elif defined(USE_NEON)
 
+        static constexpr USize ALIGNMENT = sizeof(int16x8_t);
+
         static constexpr bool PACK_REORDER = false;
-        static constexpr USize PACK_GROUPING = 1;
         static constexpr USize PACK_SIZE = 0;
-        static constexpr Array<USize, PACK_SIZE> PACK_ORDERING = {};
+        static constexpr Array<USize, PACK_SIZE> PACK_PERM = {};
 
         static FORCE_INLINE VecUInt8 loadUInt8(const void* ptr) noexcept { return vld1q_u8(static_cast<const UInt8*>(ptr)); }
 

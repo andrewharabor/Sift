@@ -62,14 +62,14 @@ CPP_FLAGS += -DNETWORK_FILE=$(PERMED_NETWORK_FILE)
 
 ifeq ($(DETECTED_OS),Windows)
     ENGINE_EXEC := Sift-$(VERSION)-$(ARCH).exe
-    PERM_EXEC := permute-$(NETWORK_NAME)-$(ARCH).exe
+    PERM_EXEC := permute-$(VERSION)-$(ARCH).exe
     MKDIR = mkdir
     RM_FILE = del /f /q
     RM_DIR = rmdir /s /q
     SEP = \\
 else
     ENGINE_EXEC := Sift-$(VERSION)-$(ARCH)
-    PERM_EXEC := permute-$(NETWORK_NAME)-$(ARCH)
+    PERM_EXEC := permute-$(VERSION)-$(ARCH)
     MKDIR = mkdir -p
     RM_FILE = rm -f
     RM_DIR = rm -rf
