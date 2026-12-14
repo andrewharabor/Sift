@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <compare>
-#include <limits>
 #include <span>
 
 #include "history.hpp"
@@ -237,7 +236,6 @@ namespace Sift {
             std::span<const HistoryStackEntry> histStack, Move ttMove, USize ply) noexcept :
             stage_(initialStage),
             moves_(moves),
-            moveScores_(),
             position_(position),
             history_(history),
             histStack_(histStack),
@@ -251,22 +249,14 @@ namespace Sift {
         }
 
         USize findNext() noexcept {
-            const auto castUSize = [](Int32 value) -> USize {
-                Int64 widened = static_cast<Int64>(value);
-                widened -= std::numeric_limits<Int32>::min();
-                return static_cast<USize>(widened) << 32;
-            };
-
-            USize best = castUSize(moveScores_[idx_]) | (MoveList::MAX_MOVES - idx_);
+            USize best = idx_;
             for (USize i = idx_ + 1; i < end_; i++) {
-                const USize curr = castUSize(moveScores_[i]) | (MoveList::MAX_MOVES - i);
-                best = std::max(best, curr);
+                if (moveScores_[i] > moveScores_[best]) { best = i; }
             }
 
-            const USize bestIdx = MoveList::MAX_MOVES - (best & 0xFFFFFFFF);
-            if (bestIdx != idx_) {
-                std::swap(moves_[idx_], moves_[bestIdx]);
-                std::swap(moveScores_[idx_], moveScores_[bestIdx]);
+            if (best != idx_) {
+                std::swap(moves_[idx_], moves_[best]);
+                std::swap(moveScores_[idx_], moveScores_[best]);
             }
 
             return idx_++;
@@ -287,7 +277,7 @@ namespace Sift {
                 const Move move = moves_[i];
                 Int32& score = moveScores_[i];
 
-                score += history_.noisyScore(position_, move) * MOVE_ORDER_NOISY_SCORE_SCALE / 1024;
+                score = history_.noisyScore(position_, move) * MOVE_ORDER_NOISY_SCORE_SCALE / 1024;
                 score += SEE_PIECE_VALUES[position_.capturedPiece(move).type().index()];
                 if (move.type() == MoveType::PROMOTION) {
                     score += SEE_PIECE_VALUES[move.promotion().index()] - SEE_PIECE_VALUES[static_cast<USize>(PieceType::PAWN)];
@@ -300,7 +290,7 @@ namespace Sift {
                 const Move move = moves_[i];
                 Int32& score = moveScores_[i];
 
-                score += history_.quietScore(position_, histStack_, move, ply_);
+                score = history_.quietScore(position_, histStack_, move, ply_);
                 score +=
                     MOVE_ORDER_DIRECT_CHECK_BONUS * (position_.directCheck(move) && position_.see(move, MOVE_ORDER_DIRECT_CHECK_MARGIN));
             }

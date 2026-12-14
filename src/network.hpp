@@ -40,10 +40,10 @@ namespace Sift {
             const USize outputBucket = Arch::outputBucket(position);
             SparseIterator sparseIter;
 
-            alignas(SIMD::ALIGNMENT) Array<UInt8, Arch::L1_SIZE> ftOut = {};
-            alignas(SIMD::ALIGNMENT) Array<Float32, Arch::L2_FULL_SIZE> l1Out = {};
-            alignas(SIMD::ALIGNMENT) Array<Float32, Arch::L3_SIZE> l2Out = {};
-            Float32 l3Out = 0.0F;
+            alignas(SIMD::ALIGNMENT) Array<UInt8, Arch::L1_SIZE> ftOut;
+            alignas(SIMD::ALIGNMENT) Array<Float32, Arch::L2_FULL_SIZE> l1Out;
+            alignas(SIMD::ALIGNMENT) Array<Float32, Arch::L3_SIZE> l2Out;
+            Float32 l3Out;
 
             activateFT(friendlyPSQInputs, enemyPSQInputs, friendlyThreatInputs, enemyThreatInputs, ftOut, sparseIter);
             forwardL1(ftOut, l1Out, sparseIter, outputBucket);

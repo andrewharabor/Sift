@@ -51,7 +51,7 @@ namespace Sift {
 
         inline BoardObserver makeMove() noexcept {
             curr_++;
-            curr_->updates = Updates();
+            curr_->updates.reset();
             curr_->setPSQDirty();
             curr_->setThreatDirty();
             return BoardObserver(curr_->updates);
@@ -117,8 +117,8 @@ namespace Sift {
         }
 
         template<bool ZERO_INIT>
-        FORCE_INLINE void accumulateThreatChanges(std::span<Int16, Arch::L1_SIZE> acc, const Network* network, std::span<const UInt16> adds,
-            std::span<const UInt16> subs) noexcept {
+        FORCE_INLINE void accumulateThreatChanges(std::span<Int16, Arch::L1_SIZE> acc, std::span<const Int16, Arch::L1_SIZE> source,
+            const Network* network, std::span<const UInt16> adds, std::span<const UInt16> subs) noexcept {
             static constexpr USize CHUNK_SIZE = SIMD::CHUNK_INT16;
             static constexpr USize CHUNKS = Arch::L1_SIZE / CHUNK_SIZE;
 
@@ -140,7 +140,7 @@ namespace Sift {
                     if constexpr (ZERO_INIT) {
                         tmp[j] = SIMD::zeroInt16();
                     } else {
-                        tmp[j] = SIMD::loadInt16(&acc[(i + j) * CHUNK_SIZE]);
+                        tmp[j] = SIMD::loadInt16(&source[(i + j) * CHUNK_SIZE]);
                     }
                 }
 
@@ -375,10 +375,11 @@ namespace Sift {
                 }
             }
 
-            accumulateThreatChanges<true>(acc, network_, std::span<const UInt16>{indices.data(), size}, std::span<const UInt16>{});
+            accumulateThreatChanges<true>(acc, acc, network_, std::span<const UInt16>{indices.data(), size}, std::span<const UInt16>{});
         }
 
-        inline void updateThreatFeatures(UpdatableAccumulator& curr, const Updates& updates, Color color, Square kingSquare) noexcept {
+        inline void updateThreatFeatures(UpdatableAccumulator& curr, const Accumulator& prev, const Updates& updates, Color color,
+            Square kingSquare) noexcept {
             assert(!updates.needsTIRefresh(color));
 
             Array<UInt16, 192> adds;
@@ -414,8 +415,8 @@ namespace Sift {
                 assert(subSize <= subs.size());
             }
 
-            accumulateThreatChanges<false>(curr.threatAcc.data(color), network_, std::span<const UInt16>{adds.data(), addSize},
-                std::span<const UInt16>{subs.data(), subSize});
+            accumulateThreatChanges<false>(curr.threatAcc.data(color), prev.data(color), network_,
+                std::span<const UInt16>{adds.data(), addSize}, std::span<const UInt16>{subs.data(), subSize});
 
             curr.setThreatClean(color);
         }
@@ -554,8 +555,7 @@ namespace Sift {
                     refreshThreatAcc(*curr_, color, position);
                 } else {
                     do {
-                        (prev + 1)->threatAcc.copy(color, prev->threatAcc);
-                        updateThreatFeatures(*(prev + 1), (prev + 1)->updates, color, position.kingSquare(color));
+                        updateThreatFeatures(*(prev + 1), prev->threatAcc, (prev + 1)->updates, color, position.kingSquare(color));
                         prev++;
                     } while (prev != curr_);
                 }

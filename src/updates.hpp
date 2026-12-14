@@ -17,22 +17,31 @@ namespace Sift {
     struct Updates {
         Array<bool, 2> psqRefresh = {};
 
-        Array<PSQFeature, 2> psqAdds = {};
+        Array<PSQFeature, 2> psqAdds;
         USize psqAddSize = 0;
 
-        Array<PSQFeature, 2> psqSubs = {};
+        Array<PSQFeature, 2> psqSubs;
         USize psqSubSize = 0;
 
         Array<bool, 2> tiRefresh = {};
 
-        Array<TIFeature, 128> tiAdds = {};
+        Array<TIFeature, 128> tiAdds;
         USize tiAddSize = 0;
 
-        Array<TIFeature, 128> tiSubs = {};
+        Array<TIFeature, 128> tiSubs;
         USize tiSubSize = 0;
 
         Array<Bitboard, 2> pawnsBefore = {};
         Array<Bitboard, 2> pawnsAfter = {};
+
+        constexpr void reset() noexcept {
+            psqRefresh.fill(false);
+            psqAddSize = 0;
+            psqSubSize = 0;
+            tiRefresh.fill(false);
+            tiAddSize = 0;
+            tiSubSize = 0;
+        }
 
         constexpr void setPSQRefresh(Color color) noexcept { psqRefresh[color.index()] = true; }
 
