@@ -741,6 +741,10 @@ namespace Sift {
 
                             if (verifScore >= beta) { return verifScore; }
                         }
+
+                        if (score < beta && score >= beta - NMP_REFUTE_FRED_MARGIN && fdepth >= NMP_REFUTE_FRED_MIN_FDEPTH) {
+                            fdepth -= NMP_REFUTE_FREDUCTION;
+                        }
                     }
 
                     const Int32 probcutBeta = beta + PROBCUT_BETA_OFFSET - improving * PROBCUT_BETA_IMPROVING_SCALE;
@@ -1015,6 +1019,9 @@ namespace Sift {
 
                 if constexpr (PV_NODE) {
                     if (movesTried == 1 || score > alpha) {
+                        if (ROOT_NODE || (move == ttMove && ttEntry.fdepth >= PRE_QSEARCH_MIN_TT_FDEPTH)) {
+                            newFdepth = std::max(newFdepth, PRE_QSEARCH_FEXTENSION);
+                        }
                         score = -search<true, false>(thread, newFdepth, -beta, -alpha, ply + 1, moveStackIdx + 1, false);
                     }
                 }
