@@ -453,7 +453,7 @@ namespace Sift {
                     }
 
                     while (true) {
-                        const Int32 fdepth = std::max(depth * FDEPTH_SCALE - freduction, FDEPTH_SCALE);
+                        const Int32 fdepth = std::max(depth * FDEPTH_SCALE - freduction, 1);
                         const Int32 score = search<true, true>(thread, fdepth, alpha, beta, 0, 0, false);
                         thread.sortRemainingMoves();
 
@@ -694,7 +694,7 @@ namespace Sift {
                         if (score <= razoringAlpha) { return score; }
 
                         if (score > razoringAlpha && fdepth <= RAZORING_FRED_MAX_FDEPTH) {
-                            fdepth = std::max(fdepth - RAZORING_FREDUCTION, FDEPTH_SCALE);
+                            fdepth = std::max(fdepth - RAZORING_FREDUCTION, 1);
                         }
                     }
 
@@ -746,7 +746,7 @@ namespace Sift {
                     }
 
                     const Int32 probcutBeta = beta + PROBCUT_BETA_OFFSET - improving * PROBCUT_BETA_IMPROVING_SCALE;
-                    const Int32 probcutFdepth = std::max(fdepth - PROBCUT_FREDUCTION, FDEPTH_SCALE);
+                    const Int32 probcutFdepth = std::max(fdepth - PROBCUT_FREDUCTION, 1);
                     if (fdepth >= PROBCUT_MIN_FDEPTH && !ttPV && !Score::decisive(beta) && (ttMove == Move::NULL_MOVE || noisyTTMove) &&
                         (!ttHit || ttEntry.fdepth < probcutFdepth || ttEntry.score >= probcutBeta)) {
                         const Int32 seeMargin = (probcutBeta - curr.staticEval) * PROBCUT_SEE_STATIC_EVAL_DIFF_SCALE / 128;
@@ -984,7 +984,7 @@ namespace Sift {
                         return freduction;
                     }();
 
-                    const Int32 reducedFdepth = std::min(std::max(newFdepth - lmrFreduction, FDEPTH_SCALE), newFdepth);
+                    const Int32 reducedFdepth = std::min(std::max(newFdepth - lmrFreduction, 1), newFdepth);
 
                     curr.freduction = newFdepth - reducedFdepth;
                     score = -search<false, false>(thread, reducedFdepth, -alpha - 1, -alpha, ply + 1, moveStackIdx + 1, true);
