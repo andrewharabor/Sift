@@ -46,7 +46,7 @@ namespace Sift {
             return value;
         };
 
-        static constexpr Float64 floatDiv100(Int32 value) noexcept { return static_cast<Float64>(value) / 100.0; }
+        static constexpr Float64 div100(Int32 value) noexcept { return static_cast<Float64>(value) / 100.0; }
 
         template<std::integral auto K>
         static constexpr auto linInterp(auto a, auto b, auto t) {

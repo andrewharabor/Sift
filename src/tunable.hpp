@@ -360,10 +360,10 @@ namespace Sift {
     inline void LMR::init() {
         LMR_TABLE.fill({});
 
-        const Float64 noisyBase = Utils::floatDiv100(LMR_NOISY_BASE);
-        const Float64 noisyDivisor = Utils::floatDiv100(LMR_NOISY_DIVISOR);
-        const Float64 quietBase = Utils::floatDiv100(LMR_QUIET_BASE);
-        const Float64 quietDivisor = Utils::floatDiv100(LMR_QUIET_DIVISOR);
+        const Float64 noisyBase = Utils::div100(LMR_NOISY_BASE);
+        const Float64 noisyDivisor = Utils::div100(LMR_NOISY_DIVISOR);
+        const Float64 quietBase = Utils::div100(LMR_QUIET_BASE);
+        const Float64 quietDivisor = Utils::div100(LMR_QUIET_DIVISOR);
 
         for (Int32 depth = 1; depth < 256; depth++) {
             for (Int32 moves = 1; moves < 256; moves++) {
