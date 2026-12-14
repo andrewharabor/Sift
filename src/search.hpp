@@ -629,7 +629,7 @@ namespace Sift {
                         curr.eval = ttEntry.score;
                     }
 
-                    if (!ttHit) { tt_.write(position.hash(), 0, Score::NONE, rawStaticEval, Move::NULL_MOVE, 0, ttPV, TTBound::NONE); }
+                    if (!ttHit) { tt_.store(position.hash(), 0, Score::NONE, rawStaticEval, Move::NULL_MOVE, 0, ttPV, TTBound::NONE); }
                 }
 
                 if constexpr (!ROOT_NODE) {
@@ -740,9 +740,7 @@ namespace Sift {
                             if (timeUp()) { return 0; }
 
                             if (verifScore >= beta) { return verifScore; }
-                        }
-
-                        if (score < beta && score >= beta - NMP_REFUTE_FRED_MARGIN && fdepth >= NMP_REFUTE_FRED_MIN_FDEPTH) {
+                        } else if (score < beta && score >= beta - NMP_REFUTE_FRED_MARGIN && fdepth >= NMP_REFUTE_FRED_MIN_FDEPTH) {
                             fdepth -= NMP_REFUTE_FREDUCTION;
                         }
                     }
@@ -773,7 +771,7 @@ namespace Sift {
                             if (timeUp()) { return 0; }
 
                             if (score >= probcutBeta) {
-                                tt_.write(position.hash(), static_cast<Int32>(ply), score, rawStaticEval, move, probcutFdepth, false,
+                                tt_.store(position.hash(), static_cast<Int32>(ply), score, rawStaticEval, move, probcutFdepth, false,
                                     TTBound::LOWER);
                                 return score;
                             }
@@ -1166,7 +1164,7 @@ namespace Sift {
                 }
 
                 if (!ROOT_NODE || thread.pvIdx == 0) {
-                    tt_.write(position.hash(), static_cast<Int32>(ply), bestScore, rawStaticEval, bestMove, fdepth, ttPV, bound);
+                    tt_.store(position.hash(), static_cast<Int32>(ply), bestScore, rawStaticEval, bestMove, fdepth, ttPV, bound);
                 }
             }
 
@@ -1240,7 +1238,7 @@ namespace Sift {
                     curr.eval = ttEntry.score;
                 }
 
-                if (!ttHit) { tt_.write(position.hash(), 0, Score::NONE, rawStaticEval, Move::NULL_MOVE, 0, ttPV, TTBound::NONE); }
+                if (!ttHit) { tt_.store(position.hash(), 0, Score::NONE, rawStaticEval, Move::NULL_MOVE, 0, ttPV, TTBound::NONE); }
 
                 if (curr.eval >= beta) {
                     return (!Score::decisive(curr.eval) && !Score::decisive(beta)) ?
@@ -1307,7 +1305,7 @@ namespace Sift {
 
             if (inCheck && movesTried == 0) { return Score::matedIn(static_cast<Int32>(ply)); }
 
-            tt_.write(position.hash(), static_cast<Int32>(ply), bestScore, rawStaticEval, bestMove, 0, ttPV, bound);
+            tt_.store(position.hash(), static_cast<Int32>(ply), bestScore, rawStaticEval, bestMove, 0, ttPV, bound);
 
             return bestScore;
         }

@@ -36,7 +36,7 @@ namespace Sift {
         static constexpr USize L2_FULL_SIZE = L2_SIZE * 2;
         static constexpr USize L3_SIZE = 32;
 
-        static constexpr Int32 SCALE = 287;
+        static constexpr Int32 SCALE = 400;
         static constexpr Int32 FT_QUANT = 255;
         static constexpr Int32 L1_QUANT = 64;
         static constexpr Int32 FT_SHIFT = 9;

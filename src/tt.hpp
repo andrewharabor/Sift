@@ -79,7 +79,7 @@ namespace Sift {
             return false;
         }
 
-        void write(UInt64 hash, Int32 ply, Int32 score, Int32 staticEval, Move move, Int32 fdepth, bool pv, TTBound bound) noexcept {
+        void store(UInt64 hash, Int32 ply, Int32 score, Int32 staticEval, Move move, Int32 fdepth, bool pv, TTBound bound) noexcept {
             const UInt16 hash16 = static_cast<UInt16>(hash & 0xFFFF);
             Cluster& cluster = table_[index(hash)];
             Int32 replaceQuality = std::numeric_limits<Int32>::max();
