@@ -668,7 +668,7 @@ namespace Sift {
                     const Int32 rfpMargin = [&] {
                         Int32 margin = 0;
                         margin += RFP_MARGIN_LINEAR_DEPTH_SCALE * fdepth / FDEPTH_SCALE;
-                        margin += RFP_MARGIN_QUADRATIC_DEPTH_SCALE * fdepth / FDEPTH_SCALE * fdepth / FDEPTH_SCALE;
+                        margin += RFP_MARGIN_QUADRATIC_DEPTH_SCALE * fdepth * fdepth / (FDEPTH_SCALE * FDEPTH_SCALE);
                         margin -= RFP_MARGIN_IMPROVING_SCALE * improving;
                         margin += RFP_MARGIN_COMPLEXITY_SCALE * complexity / 1024;
                         return margin;
@@ -838,7 +838,7 @@ namespace Sift {
                             }
 
                             const Int32 quietHistoryPruningMargin =
-                                QUIET_HISTORY_PRUNING_MARGIN_DEPTH_SCALE * fdepth / FDEPTH_SCALE + QUIET_HISTORY_PRUNING_MARGIN_OFFSET;
+                                QUIET_HISTORY_PRUNING_MARGIN_BASE + QUIET_HISTORY_PRUNING_MARGIN_DEPTH_SCALE * fdepth / FDEPTH_SCALE;
                             if (lmrFdepth <= QUIET_HISTORY_PRUNING_MAX_FDEPTH && historyScore < quietHistoryPruningMargin) {
                                 moveOrder.skipQuiets();
                                 continue;
@@ -853,8 +853,8 @@ namespace Sift {
                             }
                         } else {
                             const Int32 noisyHistoryPruningMargin =
-                                NOISY_HISTORY_PRUNING_MARGIN_DEPTH_SCALE * fdepth / FDEPTH_SCALE * fdepth / FDEPTH_SCALE +
-                                NOISY_HISTORY_PRUNING_MARGIN_OFFSET;
+                                NOISY_HISTORY_PRUNING_MARGIN_BASE +
+                                NOISY_HISTORY_PRUNING_MARGIN_DEPTH_SCALE * fdepth * fdepth / (FDEPTH_SCALE * FDEPTH_SCALE);
                             if (lmrFdepth <= NOISY_HISTORY_PRUNING_MAX_FDEPTH && historyScore < noisyHistoryPruningMargin) { continue; }
 
                             const Int32 bnfpMargin = BNFP_MARGIN_BASE + BNFP_MARGIN_DEPTH_SCALE * fdepth / FDEPTH_SCALE +
@@ -872,7 +872,7 @@ namespace Sift {
                         }
 
                         const Int32 seePruningMargin =
-                            (quiet) ? (SEE_PRUNING_MARGIN_QUIET_DEPTH_SCALE * fdepth / FDEPTH_SCALE * fdepth / FDEPTH_SCALE) :
+                            (quiet) ? (SEE_PRUNING_MARGIN_QUIET_DEPTH_SCALE * fdepth * fdepth / (FDEPTH_SCALE * FDEPTH_SCALE)) :
                                       (std::min(SEE_PRUNING_MARGIN_NOISY_DEPTH_SCALE * fdepth / FDEPTH_SCALE -
                                                     historyScore / SEE_PRUNING_MARGIN_NOISY_HISTORY_DIVISOR,
                                           0));
@@ -926,8 +926,8 @@ namespace Sift {
                                 fextension += SE_DOUBLE_FEXTENSION * (score < seBeta - doubleFextMargin);
                                 fextension += SE_TRIPLE_FEXTENSION * (score < seBeta - tripleFextMargin);
                                 fextension += SE_QUADRUPLE_FEXTENSION * (score < seBeta - quadrupleFextMargin);
-                            } else if (!PV_NODE && score >= beta) {
-                                return (!Score::decisive(score)) ? Utils::linInterp<1024>(score, beta, MULTICUT_FAIL_FIRM_T) : score;
+                            } else if (score >= beta && !Score::decisive(score)) {
+                                return Utils::linInterp<1024>(score, beta, MULTICUT_FAIL_FIRM_T);
                             } else if (ttEntry.score >= beta) {
                                 fextension -= SE_FAIL_HIGH_NEG_FEXTENSION;
                             } else if (cutNode) {
