@@ -131,7 +131,7 @@ namespace Sift {
             const Float64 invScale = (scoreChange * Utils::div100(TIME_SCALE_SCORE_SCALE)) /
                                      (std::abs(scoreChange) + Utils::div100(TIME_SCALE_SCORE_OFFSET)) * scoreScaleSignCoeff;
             scale *= std::clamp(1.0 - invScale, Utils::div100(TIME_SCALE_SCORE_MIN), Utils::div100(TIME_SCALE_SCORE_MAX));
-            averageScore_ = Utils::linInterp<8>(averageScore_, score, 1);
+            averageScore_ = Utils::interpolate<8>(averageScore_, score, 1);
 
             scale = std::max(scale, Utils::div100(TIME_SCALE_MIN));
             return scale;

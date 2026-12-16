@@ -49,7 +49,7 @@ namespace Sift {
         static constexpr Float64 div100(Int32 value) noexcept { return static_cast<Float64>(value) / 100.0; }
 
         template<std::integral auto K>
-        static constexpr auto linInterp(auto a, auto b, auto t) {
+        static constexpr auto interpolate(auto a, auto b, auto t) {
             return (a * (K - t) + b * t) / K;
         }
 

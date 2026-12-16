@@ -676,7 +676,7 @@ namespace Sift {
 
                     if (fdepth <= RFP_MAX_FDEPTH && curr.eval - rfpMargin >= beta) {
                         return (!Score::decisive(curr.eval) && !Score::decisive(beta)) ?
-                                   Utils::linInterp<1024>(curr.eval, beta, RFP_FAIL_FIRM_T) :
+                                   Utils::interpolate<1024>(curr.eval, beta, RFP_FAIL_FIRM_FACTOR) :
                                    curr.eval;
                     }
 
@@ -773,7 +773,7 @@ namespace Sift {
                             if (score >= probcutBeta) {
                                 tt_.store(position.hash(), static_cast<Int32>(ply), score, rawStaticEval, move, probcutFdepth, false,
                                     TTBound::LOWER);
-                                return score;
+                                return (!Score::decisive(score)) ? Utils::interpolate<1024>(score, beta, PROBCUT_FAIL_FIRM_FACTOR) : score;
                             }
                         }
                     }
@@ -892,7 +892,7 @@ namespace Sift {
                             const Int32 seFdepth = fdepth / 2;
 
                             curr.excludedMove = move;
-                            const Int32 score = search<false, false>(thread, seFdepth, seBeta - 1, seBeta, ply, moveStackIdx + 1, cutNode);
+                            Int32 score = search<false, false>(thread, seFdepth, seBeta - 1, seBeta, ply, moveStackIdx + 1, cutNode);
                             curr.excludedMove = Move::NULL_MOVE;
 
                             if (score < seBeta) {
@@ -926,8 +926,18 @@ namespace Sift {
                                 fextension += SE_DOUBLE_FEXTENSION * (score < seBeta - doubleFextMargin);
                                 fextension += SE_TRIPLE_FEXTENSION * (score < seBeta - tripleFextMargin);
                                 fextension += SE_QUADRUPLE_FEXTENSION * (score < seBeta - quadrupleFextMargin);
-                            } else if (score >= beta && !Score::decisive(score)) {
-                                return Utils::linInterp<1024>(score, beta, MULTICUT_FAIL_FIRM_T);
+                            } else if (score >= beta) {
+                                score =
+                                    (!Score::decisive(score)) ? Utils::interpolate<1024>(score, beta, MULTICUT_FAIL_FIRM_FACTOR) : score;
+
+                                if (!inCheck && score > curr.staticEval) {
+                                    sharedHistory->updateCorrHist(position, histStack, ply, seFdepth, score, curr.staticEval);
+                                }
+
+                                tt_.store(position.hash(), static_cast<Int32>(ply), score, rawStaticEval, move, seFdepth, ttPV,
+                                    TTBound::LOWER);
+
+                                return score;
                             } else if (ttEntry.score >= beta) {
                                 fextension -= SE_FAIL_HIGH_NEG_FEXTENSION;
                             } else if (cutNode) {
@@ -1241,9 +1251,13 @@ namespace Sift {
                 if (!ttHit) { tt_.store(position.hash(), 0, Score::NONE, rawStaticEval, Move::NULL_MOVE, 0, ttPV, TTBound::NONE); }
 
                 if (curr.eval >= beta) {
-                    return (!Score::decisive(curr.eval) && !Score::decisive(beta)) ?
-                               Utils::linInterp<1024>(curr.eval, beta, QSEARCH_FAIL_FIRM_T) :
-                               curr.eval;
+                    curr.eval = (!Score::decisive(curr.eval) && !Score::decisive(beta)) ?
+                                    Utils::interpolate<1024>(curr.eval, beta, STAND_PAT_FAIL_FIRM_FACTOR) :
+                                    curr.eval;
+
+                    tt_.store(position.hash(), static_cast<Int32>(ply), curr.eval, rawStaticEval, Move::NULL_MOVE, 0, ttPV, TTBound::LOWER);
+
+                    return curr.eval;
                 }
 
                 if (curr.eval > alpha) { alpha = curr.eval; }
