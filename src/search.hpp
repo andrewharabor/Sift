@@ -676,7 +676,7 @@ namespace Sift {
 
                     if (fdepth <= RFP_MAX_FDEPTH && curr.eval - rfpMargin >= beta) {
                         return (!Score::decisive(curr.eval) && !Score::decisive(beta)) ?
-                                   Utils::linInterp<1024>(curr.eval, beta, RFP_FAIL_FIRM_T) :
+                                   Utils::interpolate<1024>(curr.eval, beta, RFP_FAIL_FIRM_FACTOR) :
                                    curr.eval;
                     }
 
@@ -773,7 +773,7 @@ namespace Sift {
                             if (score >= probcutBeta) {
                                 tt_.store(position.hash(), static_cast<Int32>(ply), score, rawStaticEval, move, probcutFdepth, false,
                                     TTBound::LOWER);
-                                return score;
+                                return (!Score::decisive(score)) ? Utils::interpolate<1024>(score, beta, PROBCUT_FAIL_FIRM_FACTOR) : score;
                             }
                         }
                     }
@@ -926,8 +926,8 @@ namespace Sift {
                                 fextension += SE_DOUBLE_FEXTENSION * (score < seBeta - doubleFextMargin);
                                 fextension += SE_TRIPLE_FEXTENSION * (score < seBeta - tripleFextMargin);
                                 fextension += SE_QUADRUPLE_FEXTENSION * (score < seBeta - quadrupleFextMargin);
-                            } else if (score >= beta && !Score::decisive(score)) {
-                                return Utils::linInterp<1024>(score, beta, MULTICUT_FAIL_FIRM_T);
+                            } else if (score >= beta) {
+                                return (!Score::decisive(score)) ? Utils::interpolate<1024>(score, beta, MULTICUT_FAIL_FIRM_FACTOR) : score;
                             } else if (ttEntry.score >= beta) {
                                 fextension -= SE_FAIL_HIGH_NEG_FEXTENSION;
                             } else if (cutNode) {
@@ -1242,7 +1242,7 @@ namespace Sift {
 
                 if (curr.eval >= beta) {
                     return (!Score::decisive(curr.eval) && !Score::decisive(beta)) ?
-                               Utils::linInterp<1024>(curr.eval, beta, QSEARCH_FAIL_FIRM_T) :
+                               Utils::interpolate<1024>(curr.eval, beta, STAND_PAT_FAIL_FIRM_FACTOR) :
                                curr.eval;
                 }
 
