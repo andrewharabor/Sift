@@ -892,7 +892,7 @@ namespace Sift {
                             const Int32 seFdepth = fdepth / 2;
 
                             curr.excludedMove = move;
-                            Int32 score = search<false, false>(thread, seFdepth, seBeta - 1, seBeta, ply, moveStackIdx + 1, cutNode);
+                            const Int32 score = search<false, false>(thread, seFdepth, seBeta - 1, seBeta, ply, moveStackIdx + 1, cutNode);
                             curr.excludedMove = Move::NULL_MOVE;
 
                             if (score < seBeta) {
@@ -927,17 +927,7 @@ namespace Sift {
                                 fextension += SE_TRIPLE_FEXTENSION * (score < seBeta - tripleFextMargin);
                                 fextension += SE_QUADRUPLE_FEXTENSION * (score < seBeta - quadrupleFextMargin);
                             } else if (score >= beta) {
-                                score =
-                                    (!Score::decisive(score)) ? Utils::interpolate<1024>(score, beta, MULTICUT_FAIL_FIRM_FACTOR) : score;
-
-                                if (!inCheck && score > curr.staticEval) {
-                                    sharedHistory->updateCorrHist(position, histStack, ply, seFdepth, score, curr.staticEval);
-                                }
-
-                                tt_.store(position.hash(), static_cast<Int32>(ply), score, rawStaticEval, move, seFdepth, ttPV,
-                                    TTBound::LOWER);
-
-                                return score;
+                                return (!Score::decisive(score)) ? Utils::interpolate<1024>(score, beta, MULTICUT_FAIL_FIRM_FACTOR) : score;
                             } else if (ttEntry.score >= beta) {
                                 fextension -= SE_FAIL_HIGH_NEG_FEXTENSION;
                             } else if (cutNode) {
@@ -1251,13 +1241,9 @@ namespace Sift {
                 if (!ttHit) { tt_.store(position.hash(), 0, Score::NONE, rawStaticEval, Move::NULL_MOVE, 0, ttPV, TTBound::NONE); }
 
                 if (curr.eval >= beta) {
-                    curr.eval = (!Score::decisive(curr.eval) && !Score::decisive(beta)) ?
-                                    Utils::interpolate<1024>(curr.eval, beta, STAND_PAT_FAIL_FIRM_FACTOR) :
-                                    curr.eval;
-
-                    tt_.store(position.hash(), static_cast<Int32>(ply), curr.eval, rawStaticEval, Move::NULL_MOVE, 0, ttPV, TTBound::LOWER);
-
-                    return curr.eval;
+                    return (!Score::decisive(curr.eval) && !Score::decisive(beta)) ?
+                               Utils::interpolate<1024>(curr.eval, beta, STAND_PAT_FAIL_FIRM_FACTOR) :
+                               curr.eval;
                 }
 
                 if (curr.eval > alpha) { alpha = curr.eval; }
