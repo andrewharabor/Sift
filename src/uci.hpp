@@ -85,6 +85,8 @@ namespace Sift {
                 } else if (cmd == Command::QUIT) {
                     stop();
                     return true;
+                } else if (cmd == Command::IS_READY) {
+                    isReady();
                 }
                 return false;
             }
