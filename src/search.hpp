@@ -730,7 +730,7 @@ namespace Sift {
 
                         if (score >= beta) {
                             if (fdepth <= NMP_NO_VERIF_MAX_FDEPTH || thread.nmpMinPly > 0 || score >= beta + NMP_NO_VERIF_MARGIN) {
-                                return (Score::win(score)) ? beta : score;
+                                return (Score::decisive(score)) ? beta : score;
                             }
 
                             thread.nmpMinPly = ply + static_cast<USize>(NMP_MIN_PLY_FDEPTH_SCALE * nmpFdepth / (FDEPTH_SCALE * 128));
@@ -784,7 +784,7 @@ namespace Sift {
                 const Int32 miniProbcutBeta = beta + MINI_PROBCUT_BETA_OFFSET;
                 if (!ttPV && ttEntry.bound == TTBound::LOWER && ttEntry.fdepth + MINI_PROBCUT_TT_FDEPTH_OFFSET >= fdepth &&
                     ttEntry.score >= miniProbcutBeta && !Score::decisive(ttEntry.score) && !Score::decisive(beta)) {
-                    return miniProbcutBeta;
+                    return ttEntry.score;
                 }
 
                 if (fdepth >= IIR2_MIN_FDEPTH && cutNode && !ttHit) { fdepth -= IIR2_FREDUCTION; }
@@ -949,8 +949,6 @@ namespace Sift {
                         }
                     }
                 }
-
-                if (fdepth >= CUT_NODE_FRED_MIN_FDEPTH && cutNode && move != ttMove) { fdepth -= CUT_NODE_FREDUCTION; }
 
                 const UInt64 nodesBefore = thread.loadNodes();
 
