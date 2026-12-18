@@ -62,8 +62,20 @@ jobs:
             curl
             git
 
-      - name: Build Linux and macOS
-        if: runner.os != 'Windows'
+      - name: Build Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          clang++ --version
+          make -j2 engine \
+            CXX=clang++ \
+            ARCH=native \
+            MODE=release \
+            NUMA=off \
+            EXE="${{ matrix.executable }}"
+
+      - name: Build macOS
+        if: runner.os == 'macOS'
         shell: bash
         run: |
           clang++ --version
@@ -89,8 +101,14 @@ jobs:
             NUMA=off \
             EXE="${{ matrix.executable }}"
 
-      - name: UCI startup on Linux and macOS
-        if: runner.os != 'Windows'
+      - name: UCI startup on Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          printf 'uci\nisready\nquit\n' | ./"${{ matrix.executable }}"
+
+      - name: UCI startup on macOS
+        if: runner.os == 'macOS'
         shell: bash
         run: |
           printf 'uci\nisready\nquit\n' | ./"${{ matrix.executable }}"
@@ -101,8 +119,20 @@ jobs:
         run: |
           printf 'uci\nisready\nquit\n' | ./"${{ matrix.executable }}"
 
-      - name: Bench on Linux and macOS
-        if: runner.os != 'Windows'
+      - name: Bench on Linux
+        if: runner.os == 'Linux'
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected=$(git log -1 --format=%B | awk '$1 == "bench:" {print $2}')
+          ./"${{ matrix.executable }}" bench > output
+          actual=$(tail -n 1 output | awk '{print $2}' | tr -d '\r')
+          echo "Bench: got $actual, expected $expected"
+          [[ -n "$expected" && "$actual" == "$expected" ]]
+
+      - name: Bench on macOS
+        if: runner.os == 'macOS'
         timeout-minutes: 5
         shell: bash
         run: |
