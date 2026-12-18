@@ -36,16 +36,22 @@ namespace Sift {
         static constexpr USize L2_FULL_SIZE = L2_SIZE * 2;
         static constexpr USize L3_SIZE = 32;
 
-        static constexpr Int32 SCALE = 400;
         static constexpr Int32 FT_QUANT = 255;
-        static constexpr Int32 L1_QUANT = 64;
         static constexpr Int32 FT_SHIFT = 9;
         static constexpr Int32 FT_INVERSE_SHIFT = 16 - FT_SHIFT;
 
+        static constexpr Int32 L1_QUANT = 64;
         static constexpr Float32 L1_NORMALIZATION =
             static_cast<Float32>(1 << FT_SHIFT) / static_cast<Float32>(FT_QUANT * FT_QUANT * L1_QUANT);
 
         static constexpr USize OUTPUT_BUCKET_COUNT = 8;
+
+        static constexpr Int32 SCALE = 400;
+
+        static constexpr Array<Int32, 33> PIECE_COUNT_SCALE = {1024, 1024, 1024, 1024, 427, 466, 998, 1235, 1419, 1409, 1847, 1964, 1981,
+            2052, 2027, 2071, 2068, 2040, 1899, 1908, 1907, 1919, 1727, 1760, 1684, 1813, 1546, 1688, 1480, 1699, 1433, 1736, 1337};
+        static constexpr Int32 SCORE_CUTOFF = 180;
+        static constexpr Int32 SLOPE = 876;
 
         static constexpr bool needsMirror(Square kingSquare) noexcept { return kingSquare.file() > File::D; }
 
@@ -75,9 +81,7 @@ namespace Sift {
             return Arch::KING_BUCKET_LAYOUT[prevKingSquare.index()] != Arch::KING_BUCKET_LAYOUT[kingSquare.index()];
         }
 
-        static constexpr USize outputBucket(const Position& position) noexcept {
-            return (position.occupied().count() - 2) / (32 / Arch::OUTPUT_BUCKET_COUNT);
-        }
+        static constexpr USize outputBucket(USize pieceCount) noexcept { return (pieceCount - 2) / (32 / Arch::OUTPUT_BUCKET_COUNT); }
 
     private:
     };

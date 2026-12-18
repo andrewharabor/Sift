@@ -37,7 +37,9 @@ namespace Sift {
         inline Int32 forward(const Position& position, std::span<const Int16, ACC_SIZE> friendlyPSQInputs,
             std::span<const Int16, ACC_SIZE> enemyPSQInputs, std::span<const Int16, ACC_SIZE> friendlyThreatInputs,
             std::span<const Int16, ACC_SIZE> enemyThreatInputs) const noexcept {
-            const USize outputBucket = Arch::outputBucket(position);
+            const USize pieceCount = position.occupied().count();
+
+            const USize outputBucket = Arch::outputBucket(pieceCount);
             SparseIterator sparseIter;
 
             alignas(SIMD::ALIGNMENT) Array<UInt8, Arch::L1_SIZE> ftOut;
@@ -50,7 +52,13 @@ namespace Sift {
             forwardL2(l1Out, l2Out, outputBucket);
             forwardL3(l1Out, l2Out, l3Out, outputBucket);
 
-            return static_cast<Int32>(l3Out * static_cast<Float32>(Arch::SCALE));
+            const Int32 score = static_cast<Int32>(l3Out * static_cast<Float32>(Arch::SCALE));
+            const Int32 scale = Arch::PIECE_COUNT_SCALE[pieceCount];
+
+            if (std::abs(score) <= Arch::SCORE_CUTOFF) { return score * scale / 1024; }
+
+            const Int32 cutoff = (score > 0) ? Arch::SCORE_CUTOFF : -Arch::SCORE_CUTOFF;
+            return (cutoff * scale + (score - cutoff) * Arch::SLOPE) / 1024;
         }
 
         constexpr const Int16* ftPSQWeightPtr(USize featureIdx) const noexcept { return &ftPSQWeights[featureIdx * ACC_SIZE]; }
