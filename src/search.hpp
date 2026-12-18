@@ -676,7 +676,7 @@ namespace Sift {
                         Int32 margin = 0;
                         margin += RFP_MARGIN_LINEAR_DEPTH_SCALE * fdepth / FDEPTH_SCALE;
                         margin += RFP_MARGIN_QUADRATIC_DEPTH_SCALE * fdepth * fdepth / (FDEPTH_SCALE * FDEPTH_SCALE);
-                        margin -= RFP_MARGIN_IMPROVEMENT_SCALE * improvement / 1024;
+                        margin -= RFP_MARGIN_IMPROVING_SCALE * improving;
                         margin += RFP_MARGIN_COMPLEXITY_SCALE * complexity / 1024;
                         return margin;
                     }();
@@ -708,7 +708,7 @@ namespace Sift {
                     const Int32 nmpBetaMargin = [&] {
                         Int32 margin = NMP_MARGIN_BASE;
                         margin -= NMP_MARGIN_DEPTH_SCALE * fdepth / (FDEPTH_SCALE * 128);
-                        margin -= NMP_MARGIN_IMPROVEMENT_SCALE * improvement / 1024;
+                        margin -= NMP_MARGIN_IMPROVING_SCALE * improving;
                         return std::max(margin, 0);
                     }();
 
