@@ -647,16 +647,18 @@ namespace Sift {
 
             next.killerMove = Move::NULL_MOVE;
 
-            bool improving = [&]() {
-                if (inCheck) { return false; }
+            const Int32 improvement = [&]() {
+                if (inCheck) { return 0; }
                 if (ply > 1 && thread.stack[ply - 2].staticEval != Score::NONE) {
-                    return curr.staticEval > thread.stack[ply - 2].staticEval;
+                    return curr.staticEval - thread.stack[ply - 2].staticEval;
                 }
                 if (ply > 3 && thread.stack[ply - 4].staticEval != Score::NONE) {
-                    return curr.staticEval > thread.stack[ply - 4].staticEval;
+                    return curr.staticEval - thread.stack[ply - 4].staticEval;
                 }
-                return true;
+                return 0;
             }();
+
+            const bool improving = improvement > 0;
 
             if constexpr (!PV_NODE) {
                 if (!inCheck && !excludedMove) {
@@ -674,7 +676,7 @@ namespace Sift {
                         Int32 margin = 0;
                         margin += RFP_MARGIN_LINEAR_DEPTH_SCALE * fdepth / FDEPTH_SCALE;
                         margin += RFP_MARGIN_QUADRATIC_DEPTH_SCALE * fdepth * fdepth / (FDEPTH_SCALE * FDEPTH_SCALE);
-                        margin -= RFP_MARGIN_IMPROVING_SCALE * improving;
+                        margin -= RFP_MARGIN_IMPROVEMENT_SCALE * improvement / 1024;
                         margin += RFP_MARGIN_COMPLEXITY_SCALE * complexity / 1024;
                         return margin;
                     }();
@@ -706,7 +708,7 @@ namespace Sift {
                     const Int32 nmpBetaMargin = [&] {
                         Int32 margin = NMP_MARGIN_BASE;
                         margin -= NMP_MARGIN_DEPTH_SCALE * fdepth / (FDEPTH_SCALE * 128);
-                        margin -= NMP_MARGIN_IMPROVING_SCALE * improving;
+                        margin -= NMP_MARGIN_IMPROVEMENT_SCALE * improvement / 1024;
                         return std::max(margin, 0);
                     }();
 
@@ -836,8 +838,11 @@ namespace Sift {
 
                         if (quietMove) {
                             const Int32 lmpMargin = [&] {
-                                Int32 margin = LMP_TABLE[improving][static_cast<USize>(fdepth / FDEPTH_SCALE)];
-                                margin += LMP_MARGIN_HISTORY_SCALE * historyScore / 8388608;
+                                Int32 margin = LMP_MARGIN_BASE;
+                                margin += LMP_MARGIN_DEPTH_SCALE * fdepth * fdepth / (FDEPTH_SCALE * FDEPTH_SCALE);
+                                margin += LMP_MARGIN_IMPROVEMENT_SCALE * improvement / 256;
+                                margin += LMP_MARGIN_HISTORY_SCALE * historyScore / 8192;
+                                margin /= 1024;
                                 return margin;
                             }();
 
