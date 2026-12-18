@@ -647,18 +647,16 @@ namespace Sift {
 
             next.killerMove = Move::NULL_MOVE;
 
-            const Int32 improvement = [&]() {
-                if (inCheck) { return 0; }
+            bool improving = [&]() {
+                if (inCheck) { return false; }
                 if (ply > 1 && thread.stack[ply - 2].staticEval != Score::NONE) {
-                    return curr.staticEval - thread.stack[ply - 2].staticEval;
+                    return curr.staticEval > thread.stack[ply - 2].staticEval;
                 }
                 if (ply > 3 && thread.stack[ply - 4].staticEval != Score::NONE) {
-                    return curr.staticEval - thread.stack[ply - 4].staticEval;
+                    return curr.staticEval > thread.stack[ply - 4].staticEval;
                 }
-                return 0;
+                return true;
             }();
-
-            const bool improving = improvement > 0;
 
             if constexpr (!PV_NODE) {
                 if (!inCheck && !excludedMove) {
@@ -838,11 +836,8 @@ namespace Sift {
 
                         if (quietMove) {
                             const Int32 lmpMargin = [&] {
-                                Int32 margin = LMP_MARGIN_BASE;
-                                margin += LMP_MARGIN_DEPTH_SCALE * fdepth * fdepth / (FDEPTH_SCALE * FDEPTH_SCALE);
-                                margin += LMP_MARGIN_IMPROVEMENT_SCALE * improvement / 256;
-                                margin += LMP_MARGIN_HISTORY_SCALE * historyScore / 8192;
-                                margin /= 1024;
+                                Int32 margin = LMP_TABLE[improving][static_cast<USize>(fdepth / FDEPTH_SCALE)];
+                                margin += LMP_MARGIN_HISTORY_SCALE * historyScore / 8388608;
                                 return margin;
                             }();
 

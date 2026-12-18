@@ -380,9 +380,22 @@ namespace Sift {
 
     TUNABLE(LMR_FDEPTH_TT_PV_SCALE, 810, 0, 1536);
 
-    TUNABLE(LMP_MARGIN_BASE, 2818, 0, 4096);
-    TUNABLE(LMP_MARGIN_DEPTH_SCALE, 1351, 0, 3072);
-    TUNABLE(LMP_MARGIN_IMPROVEMENT_SCALE, 1248, 0, 3072);
+    static inline Array<Int32, 2, 256> LMP_TABLE;
+
+    namespace LMP { void init(); }
+
+    TUNABLE_CALLBACK(LMP_TABLE_BASE, 4, 0, 20, []() { LMP::init(); })
+
+    inline void LMP::init() {
+        LMP_TABLE.fill({});
+
+        for (Int32 improving = 0; improving < 2; improving++) {
+            for (Int32 depth = 0; depth < 256; depth++) {
+                LMP_TABLE[static_cast<USize>(improving)][static_cast<USize>(depth)] = (LMP_TABLE_BASE + depth * depth) / (2 - improving);
+            }
+        }
+    }
+
     TUNABLE(LMP_MARGIN_HISTORY_SCALE, 751, 0, 2048);
 
     TUNABLE(QUIET_HISTORY_PRUNING_MARGIN_BASE, -1652, -4096, 4096);
@@ -507,5 +520,6 @@ namespace Sift {
     inline void TunableList::init() noexcept {
         SEE::init();
         LMR::init();
+        LMP::init();
     }
 }
