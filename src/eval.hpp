@@ -26,7 +26,7 @@ namespace Sift {
             const Int32 optimismBonus = optimism[position.sideToMove().index()] *
                                         (EVAL_ADJUST_OPTIMISM_SCALE_BASE + EVAL_ADJUST_OPTIMISM_SCALE_MATERIAL_SCALE * material / 1024);
             score = (score * materialScale + optimismBonus) / 32768;
-            score = score * (EVAL_ADJUST_HALF_MOVE_SCALE - static_cast<Int32>(position.halfmoveClock())) / EVAL_ADJUST_HALF_MOVE_SCALE;
+            score = score * (EVAL_ADJUST_HALF_MOVE_SCALE - static_cast<Int32>(position.halfmoves())) / EVAL_ADJUST_HALF_MOVE_SCALE;
             score += correction;
             score = std::clamp(score, Score::LOSS + 1, Score::WIN - 1);
             return score;

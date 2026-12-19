@@ -48,7 +48,7 @@ namespace Sift {
         Move ttMove;
 
         Move move;
-        bool quietMove;
+        bool quiet;
     };
 
     struct MoveStackEntry {
@@ -160,7 +160,7 @@ namespace Sift {
                 stack[i].movesTried = 0;
                 stack[i].ttMove = Move::NULL_MOVE;
                 stack[i].move = Move::NULL_MOVE;
-                stack[i].quietMove = false;
+                stack[i].quiet = false;
 
                 histStack[i].move = Move::NULL_MOVE;
                 histStack[i].movedPiece = Piece::NONE;
@@ -553,7 +553,7 @@ namespace Sift {
             const Int32 drawScore = Score::drawScore(thread.loadNodes());
 
             if constexpr (!ROOT_NODE) {
-                if (position.halfmoveClock() >= 3 && alpha < drawScore && position.upcomingRepetition(ply)) {
+                if (position.halfmoves() >= 3 && alpha < drawScore && position.upcomingRepetition(ply)) {
                     alpha = drawScore;
                     if (alpha >= beta) { return alpha; }
                 }
@@ -576,12 +576,12 @@ namespace Sift {
             HistoryStackEntry emptyHist = HistoryStackEntry();
             HistoryStackEntry& prevHist = (!ROOT_NODE) ? thread.histStack[ply - 1] : emptyHist;
 
-            const bool excludedMove = curr.excludedMove != Move::NULL_MOVE;
+            const bool excluded = curr.excludedMove != Move::NULL_MOVE;
 
             TTEntry ttEntry = TTEntry();
             bool ttHit = false;
 
-            if (!excludedMove) {
+            if (!excluded) {
                 ttHit = tt_.probe(ttEntry, position.hash(), static_cast<Int32>(ply));
 
                 if constexpr (!PV_NODE) {
@@ -595,7 +595,7 @@ namespace Sift {
                             history.updateQuietHists(position, histStack, ttEntry.move, ply, bonus);
                         }
 
-                        if (static_cast<Int32>(position.halfmoveClock()) < TT_CUTOFF_MAX_HALFMOVES) { return ttEntry.score; }
+                        if (static_cast<Int32>(position.halfmoves()) < TT_CUTOFF_MAX_HALFMOVES) { return ttEntry.score; }
                     }
                 }
             }
@@ -607,7 +607,7 @@ namespace Sift {
             curr.ttMove = ttMove;
             curr.movesTried = 0;
 
-            if (fdepth >= IIR_MIN_FDEPTH && !excludedMove && (PV_NODE || cutNode) &&
+            if (fdepth >= IIR_MIN_FDEPTH && !excluded && (PV_NODE || cutNode) &&
                 (!ttHit || (ttEntry.move != Move::NULL_MOVE && ttEntry.fdepth + IIR_TT_FDEPTH_OFFSET < fdepth))) {
                 fdepth -= IIR_FREDUCTION;
             }
@@ -615,7 +615,7 @@ namespace Sift {
             Int32 rawStaticEval = Score::NONE;
             Int32 complexity = 0;
 
-            if (!excludedMove) {
+            if (!excluded) {
                 if (inCheck) {
                     curr.staticEval = Score::NONE;
                     curr.eval = Score::NONE;
@@ -636,7 +636,7 @@ namespace Sift {
                 }
 
                 if constexpr (!ROOT_NODE) {
-                    if (!inCheck && prev.move != Move::NULL_MOVE && prev.quietMove && prev.staticEval != Score::NONE) {
+                    if (!inCheck && prev.move != Move::NULL_MOVE && prev.quiet && prev.staticEval != Score::NONE) {
                         const Int32 gain = -prev.staticEval - curr.staticEval;
                         const Int32 bonus = std::clamp(EVAL_POLICY_BONUS_BASE + gain * EVAL_POLICY_BONUS_GAIN_SCALE, EVAL_POLICY_BONUS_MIN,
                             EVAL_POLICY_BONUS_MAX);
@@ -659,7 +659,7 @@ namespace Sift {
             }();
 
             if constexpr (!PV_NODE) {
-                if (!inCheck && !excludedMove) {
+                if (!inCheck && !excluded) {
                     if (prev.freduction >= HINDSIGHT_FEXT_MIN_FREDUCTION && prev.staticEval != Score::NONE &&
                         curr.staticEval + prev.staticEval <= 0) {
                         fdepth += HINDSIGHT_FEXTENSION;
@@ -673,7 +673,7 @@ namespace Sift {
                     const Int32 rfpMargin = [&] {
                         Int32 margin = 0;
                         margin += RFP_MARGIN_LINEAR_DEPTH_SCALE * fdepth / FDEPTH_SCALE;
-                        margin += RFP_MARGIN_QUADRATIC_DEPTH_SCALE * fdepth * fdepth / (FDEPTH_SCALE * FDEPTH_SCALE);
+                        margin += RFP_MARGIN_QUADRATIC_DEPTH_SCALE * fdepth / FDEPTH_SCALE * fdepth / FDEPTH_SCALE;
                         margin -= RFP_MARGIN_IMPROVING_SCALE * improving;
                         margin += RFP_MARGIN_COMPLEXITY_SCALE * complexity / 1024;
                         return margin;
@@ -785,7 +785,7 @@ namespace Sift {
                 }
             }
 
-            if (!excludedMove) {
+            if (!excluded) {
                 const Int32 miniProbcutBeta = beta + MINI_PROBCUT_BETA_OFFSET;
                 if (!ttPV && ttEntry.bound == TTBound::LOWER && ttEntry.fdepth + MINI_PROBCUT_TT_FDEPTH_OFFSET >= fdepth &&
                     ttEntry.score >= miniProbcutBeta && !Score::decisive(ttEntry.score) && !Score::decisive(beta)) {
@@ -820,12 +820,12 @@ namespace Sift {
 
                 if (move == curr.excludedMove) { continue; }
 
-                const bool quietMove = position.quiet(move);
+                const bool quiet = position.quiet(move);
 
                 const Int32 historyScore =
-                    (quietMove) ? history.quietScore(position, histStack, move, ply) : history.noisyScore(position, move);
+                    (quiet) ? history.quietScore(position, histStack, move, ply) : history.noisyScore(position, move);
 
-                const Int32 baseLMR = LMR_TABLE[quietMove][static_cast<USize>(fdepth / FDEPTH_SCALE)][static_cast<USize>(movesTried + 1)];
+                const Int32 baseLMR = LMR_TABLE[quiet][static_cast<USize>(fdepth / FDEPTH_SCALE)][static_cast<USize>(movesTried + 1)];
 
                 if constexpr (!ROOT_NODE) {
                     if (!Score::loss(bestScore)) {
@@ -834,10 +834,13 @@ namespace Sift {
                             return std::max(fdepth - freduction, 0);
                         }();
 
-                        if (quietMove) {
+                        if (quiet) {
                             const Int32 lmpMargin = [&] {
-                                Int32 margin = LMP_TABLE[improving][static_cast<USize>(fdepth / FDEPTH_SCALE)];
-                                margin += LMP_MARGIN_HISTORY_SCALE * historyScore / 8388608;
+                                Int32 margin = LMP_MARGIN_BASE;
+                                margin += LMP_MARGIN_DEPTH_SCALE * fdepth / FDEPTH_SCALE * fdepth / FDEPTH_SCALE;
+                                margin = margin * LMP_MARGIN_IMPROVING_SCALE * (improving + 1) / 256;
+                                margin += LMP_MARGIN_HISTORY_SCALE * historyScore / 32768;
+                                margin /= 256;
                                 return margin;
                             }();
 
@@ -905,17 +908,17 @@ namespace Sift {
                         }
 
                         const Int32 seePruningMargin =
-                            (quietMove) ? (SEE_PRUNING_MARGIN_QUIET_DEPTH_SCALE * fdepth * fdepth / (FDEPTH_SCALE * FDEPTH_SCALE)) :
-                                          (std::min(SEE_PRUNING_MARGIN_NOISY_DEPTH_SCALE * fdepth / FDEPTH_SCALE -
-                                                        historyScore / SEE_PRUNING_MARGIN_NOISY_HISTORY_DIVISOR,
-                                              0));
+                            (quiet) ? (SEE_PRUNING_MARGIN_QUIET_DEPTH_SCALE * fdepth / FDEPTH_SCALE * fdepth / FDEPTH_SCALE) :
+                                      (std::min(SEE_PRUNING_MARGIN_NOISY_DEPTH_SCALE * fdepth / FDEPTH_SCALE -
+                                                    historyScore / SEE_PRUNING_MARGIN_NOISY_HISTORY_DIVISOR,
+                                          0));
                         if (moveOrder.stage() >= MoveOrderStage::QUIET && !position.see(move, seePruningMargin)) { continue; }
                     }
                 }
 
                 Int32 fextension = 0;
                 if constexpr (!ROOT_NODE) {
-                    if (move == ttMove && !excludedMove) {
+                    if (move == ttMove && !excluded) {
                         if (fdepth >= SE_MIN_FDEPTH_BASE + ttPV * SE_MIN_FDEPTH_TT_PV_SCALE &&
                             ttEntry.fdepth + SE_TT_FDEPTH_OFFSET >= fdepth && ttEntry.bound != TTBound::UPPER &&
                             !Score::decisive(ttEntry.score)) {
@@ -962,11 +965,11 @@ namespace Sift {
                             } else if (score >= beta) {
                                 return (!Score::decisive(score)) ? Utils::interpolate<1024>(score, beta, MULTICUT_FAIL_FIRM_FACTOR) : score;
                             } else if (ttEntry.score >= beta) {
-                                fextension -= SE_FAIL_HIGH_NEG_FEXTENSION;
+                                fextension -= SE_BETA_NEG_FEXTENSION;
                             } else if (cutNode) {
                                 fextension -= SE_CUT_NODE_NEG_FEXTENSION;
                             } else if (ttEntry.score <= alpha) {
-                                fextension -= SE_FAIL_LOW_NEG_FEXTENSION;
+                                fextension -= SE_ALPHA_NEG_FEXTENSION;
                             } else if (ttEntry.score <= score) {
                                 fextension -= SE_SCORE_NEG_FEXTENSION;
                             }
@@ -999,7 +1002,7 @@ namespace Sift {
                 if (fdepth >= LMR_MIN_FDEPTH && movesTried >= LMR_MIN_MOVES + ROOT_NODE) {
                     Int32 lmrFreduction = [&] {
                         Int32 freduction = baseLMR + LMR_FRED_OFFSET;
-                        freduction -= ((quietMove) ? LMR_FRED_QUIET_HISTORY_SCALE : LMR_FRED_NOISY_HISTORY_SCALE) * historyScore / 4096;
+                        freduction -= ((quiet) ? LMR_FRED_QUIET_HISTORY_SCALE : LMR_FRED_NOISY_HISTORY_SCALE) * historyScore / 4096;
                         freduction += LMR_FRED_NON_PV_SCALE * !PV_NODE;
                         freduction -= LMR_FRED_TT_PV_SCALE * ttPV;
                         freduction -= LMR_FRED_IMPROVING_SCALE * improving;
@@ -1035,7 +1038,7 @@ namespace Sift {
                             score = -search<false, false>(thread, newFdepth, -alpha - 1, -alpha, ply + 1, moveStackIdx + 1, !cutNode);
                         }
 
-                        if (quietMove && (score <= alpha || score >= beta) && !timeUp()) {
+                        if (quiet && (score <= alpha || score >= beta) && !timeUp()) {
                             Int32 bonus =
                                 (score >= beta) ?
                                     History::bonus(newFdepth, POST_LMR_BONUS_DEPTH_SCALE, POST_LMR_BONUS_OFFSET, POST_LMR_BONUS_MAX) :
@@ -1121,13 +1124,13 @@ namespace Sift {
                 if (score >= beta) {
                     bound = TTBound::LOWER;
 
-                    if (quietMove) { curr.killerMove = move; }
+                    if (quiet) { curr.killerMove = move; }
 
                     break;
                 }
 
                 if (move != bestMove) {
-                    if (quietMove) {
+                    if (quiet) {
                         moves.failLowQuiets.add(move);
                     } else {
                         moves.failLowNoisies.add(move);
@@ -1136,7 +1139,7 @@ namespace Sift {
             }
 
             if (movesTried == 0) {
-                if (excludedMove) { return alpha; }
+                if (excluded) { return alpha; }
 
                 return (inCheck) ? Score::matedIn(static_cast<Int32>(ply)) : 0;
             }
@@ -1150,23 +1153,23 @@ namespace Sift {
 
                     const Int32 quietPenalty =
                         -History::bonus(historyFdepth, QUIET_PENALTY_DEPTH_SCALE, QUIET_PENALTY_OFFSET, QUIET_PENALTY_MAX);
-                    for (const Move failLowQuiet : moves.failLowQuiets) {
-                        history.updateQuietHists(position, histStack, failLowQuiet, ply, quietPenalty);
+                    for (const Move quietMove : moves.failLowQuiets) {
+                        history.updateQuietHists(position, histStack, quietMove, ply, quietPenalty);
                     }
 
                     const Int32 noisyPenalty = -History::bonus(historyFdepth, QUIET_MOVE_NOISY_PENALTY_DEPTH_SCALE,
                         QUIET_MOVE_NOISY_PENALTY_OFFSET, QUIET_MOVE_NOISY_PENALTY_MAX);
-                    for (const Move failLowNoisy : moves.failLowNoisies) { history.updateNoisyHists(position, failLowNoisy, noisyPenalty); }
+                    for (const Move noisyMove : moves.failLowNoisies) { history.updateNoisyHists(position, noisyMove, noisyPenalty); }
                 } else {
                     const Int32 noisyBonus = History::bonus(historyFdepth, NOISY_BONUS_DEPTH_SCALE, NOISY_BONUS_OFFSET, NOISY_BONUS_MAX);
                     history.updateNoisyHists(position, bestMove, noisyBonus);
 
                     const Int32 noisyPenalty = -History::bonus(historyFdepth, NOISY_MOVE_NOISY_PENALTY_DEPTH_SCALE,
                         NOISY_MOVE_NOISY_PENALTY_OFFSET, NOISY_MOVE_NOISY_PENALTY_MAX);
-                    for (const Move failLowNoisy : moves.failLowNoisies) { history.updateNoisyHists(position, failLowNoisy, noisyPenalty); }
+                    for (const Move noisyMove : moves.failLowNoisies) { history.updateNoisyHists(position, noisyMove, noisyPenalty); }
                 }
             } else if (!ROOT_NODE && prev.move != Move::NULL_MOVE) {
-                if (prev.quietMove) {
+                if (prev.quiet) {
                     const Int32 bonus = History::bonus(fdepth, PCM_QUIET_BONUS_DEPTH_SCALE, PCM_QUIET_BONUS_OFFSET, PCM_QUIET_BONUS_MAX);
 
                     const Int32 weight = [&] {
@@ -1191,7 +1194,7 @@ namespace Sift {
                 bestScore = (bestScore * fdepth + beta * FDEPTH_SCALE) / (fdepth + FDEPTH_SCALE);
             }
 
-            if (!excludedMove) {
+            if (!excluded) {
                 if (!inCheck && (bestMove == Move::NULL_MOVE || position.quiet(bestMove)) &&
                     (bound == TTBound::EXACT || (bound == TTBound::LOWER && bestScore > curr.staticEval) ||
                         (bound == TTBound::UPPER && bestScore < curr.staticEval))) {
@@ -1230,7 +1233,7 @@ namespace Sift {
 
             const Int32 drawScore = Score::drawScore(thread.loadNodes());
 
-            if (position.halfmoveClock() >= 3 && alpha < drawScore && position.upcomingRepetition(ply)) {
+            if (position.halfmoves() >= 3 && alpha < drawScore && position.upcomingRepetition(ply)) {
                 alpha = drawScore;
                 if (alpha >= beta) { return alpha; }
             }
@@ -1420,7 +1423,7 @@ namespace Sift {
 
         bool positionDraw(SearchThread& thread, USize ply) const noexcept {
             bool noMoves = false;
-            if (thread.position.halfmoveClock() >= 100) {
+            if (thread.position.halfmoves() >= 100) {
                 MoveList moves;
                 MoveGen::legal(thread.position, moves);
                 noMoves = moves.empty();
@@ -1433,7 +1436,7 @@ namespace Sift {
 
             SearchStackEntry& curr = thread.stack[ply];
             curr.move = move;
-            curr.quietMove = thread.position.quiet(move);
+            curr.quiet = thread.position.quiet(move);
 
             HistoryStackEntry& currHist = thread.histStack[ply];
             currHist.move = move;
@@ -1455,7 +1458,7 @@ namespace Sift {
 
             SearchStackEntry& curr = thread.stack[ply];
             curr.move = Move::NULL_MOVE;
-            curr.quietMove = false;
+            curr.quiet = false;
 
             HistoryStackEntry& currHist = thread.histStack[ply];
             currHist.move = Move::NULL_MOVE;
@@ -1470,7 +1473,7 @@ namespace Sift {
         void makeNullMove(SearchThread& thread, USize ply) noexcept {
             SearchStackEntry& curr = thread.stack[ply];
             curr.move = Move::NULL_MOVE;
-            curr.quietMove = false;
+            curr.quiet = false;
 
             HistoryStackEntry& currHist = thread.histStack[ply];
             currHist.move = Move::NULL_MOVE;
@@ -1489,7 +1492,7 @@ namespace Sift {
 
             SearchStackEntry& curr = thread.stack[ply];
             curr.move = Move::NULL_MOVE;
-            curr.quietMove = false;
+            curr.quiet = false;
 
             HistoryStackEntry& currHist = thread.histStack[ply];
             currHist.move = Move::NULL_MOVE;

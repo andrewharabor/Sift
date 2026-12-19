@@ -215,7 +215,7 @@ namespace Sift {
                 state().hash ^= Hash::enPassant(state().enPassantSquare.file());
             }
 
-            state().halfmoveClock = static_cast<UInt16>(std::stoi(std::string(halfmoves)));
+            state().halfmoves = static_cast<UInt16>(std::stoi(std::string(halfmoves)));
             ply_ = static_cast<UInt16>((std::stoi(std::string(fullmoves)) - 1) * 2 + (sideToMove_ == Color::BLACK ? 1 : 0));
 
             assert(state().hash == calcHash());
@@ -272,7 +272,7 @@ namespace Sift {
             }
 
             str += ' ';
-            str += std::to_string(state().halfmoveClock);
+            str += std::to_string(state().halfmoves);
             str += ' ';
             str += std::to_string(fullMoveNumber());
 
@@ -310,7 +310,7 @@ namespace Sift {
 
         constexpr Square enPassantSquare() const noexcept { return state().enPassantSquare; }
 
-        constexpr USize halfmoveClock() const noexcept { return state().halfmoveClock; }
+        constexpr USize halfmoves() const noexcept { return state().halfmoves; }
 
         constexpr USize nullPly() const noexcept { return state().nullPly; }
 
@@ -388,7 +388,7 @@ namespace Sift {
             states_.push_back(state());
             state().lastMove = move;
             state().capturedPiece = capturedPiece;
-            state().halfmoveClock++;
+            state().halfmoves++;
             state().nullPly++;
 
             ply_++;
@@ -399,7 +399,7 @@ namespace Sift {
             }
 
             if (captureMove) {
-                state().halfmoveClock = 0;
+                state().halfmoves = 0;
 
                 if (move.type() != MoveType::EN_PASSANT) {
                     if (capturedPiece.type() == PieceType::ROOK && move.to().rank().backRank(~sideToMove_)) {
@@ -425,7 +425,7 @@ namespace Sift {
                     state().hash ^= Hash::castlingIndex(CastlingRights::hashIndex(castlingSide));
                 }
             } else if (pieceType == PieceType::PAWN) {
-                state().halfmoveClock = 0;
+                state().halfmoves = 0;
 
                 if (Square::indexDistance(move.from(), move.to()) == 16) {
                     Bitboard enPassantMask = Attacks::pawn(move.to().enPassant(), sideToMove_);
@@ -491,7 +491,7 @@ namespace Sift {
             states_.push_back(state());
             state().lastMove = Move::NULL_MOVE;
             state().capturedPiece = Piece::NONE;
-            state().halfmoveClock++;
+            state().halfmoves++;
             state().nullPly = 0;
             state().repetitionPly = 0;
             state().repetitions = 0;
@@ -1024,7 +1024,7 @@ namespace Sift {
             UInt64 currHash = state().hash;
             UInt64 diff = currHash ^ states_[states_.size() - 2].hash ^ Hash::sideToMove();
 
-            USize reversible = std::min(state().halfmoveClock, state().nullPly);
+            USize reversible = std::min(state().halfmoves, state().nullPly);
             for (USize i = 3; i <= reversible; i += 2) {
                 const State& pastState = states_[states_.size() - i - 1];
                 diff ^= states_[states_.size() - i].hash ^ pastState.hash ^ Hash::sideToMove();
@@ -1043,7 +1043,7 @@ namespace Sift {
             return false;
         }
 
-        constexpr bool halfMoveDraw(bool noMoves) const noexcept { return state().halfmoveClock >= 100 && !(inCheck() && noMoves); }
+        constexpr bool halfMoveDraw(bool noMoves) const noexcept { return state().halfmoves >= 100 && !(inCheck() && noMoves); }
 
         constexpr bool insufficientMaterial() const noexcept {
             const UInt8 count = occupied().count();
@@ -1187,7 +1187,7 @@ namespace Sift {
 
             CastlingRights castlingRights;
             Square enPassantSquare;
-            USize halfmoveClock;
+            USize halfmoves;
             USize nullPly;
             USize repetitionPly;
             UInt8 repetitions;
@@ -1320,7 +1320,7 @@ namespace Sift {
 
             if (states_.size() <= 4) { return; }
 
-            USize reversible = std::min(state().halfmoveClock, state().nullPly);
+            USize reversible = std::min(state().halfmoves, state().nullPly);
             for (USize i = 4; i <= reversible; i += 2) {
                 State& pastState = states_[states_.size() - i - 1];
                 if (pastState.hash == state().hash) {

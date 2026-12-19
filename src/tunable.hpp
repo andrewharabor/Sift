@@ -380,22 +380,9 @@ namespace Sift {
 
     TUNABLE(LMR_FDEPTH_TT_PV_SCALE, 810, 0, 1536);
 
-    static inline Array<Int32, 2, 256> LMP_TABLE;
-
-    namespace LMP { void init(); }
-
-    TUNABLE_CALLBACK(LMP_TABLE_BASE, 4, 0, 20, []() { LMP::init(); })
-
-    inline void LMP::init() {
-        LMP_TABLE.fill({});
-
-        for (Int32 improving = 0; improving < 2; improving++) {
-            for (Int32 depth = 0; depth < 256; depth++) {
-                LMP_TABLE[static_cast<USize>(improving)][static_cast<USize>(depth)] = (LMP_TABLE_BASE + depth * depth) / (2 - improving);
-            }
-        }
-    }
-
+    TUNABLE(LMP_MARGIN_BASE, 1024, 0, 3072);
+    TUNABLE(LMP_MARGIN_DEPTH_SCALE, 256, 0, 1024);
+    TUNABLE(LMP_MARGIN_IMPROVING_SCALE, 128, 0, 512);
     TUNABLE(LMP_MARGIN_HISTORY_SCALE, 751, 0, 2048);
 
     TUNABLE(QUIET_HISTORY_PRUNING_MARGIN_BASE, -1652, -4096, 4096);
@@ -452,15 +439,15 @@ namespace Sift {
     TUNABLE(SE_DOUBLE_FEXTENSION, 131, 0, 384);
     TUNABLE(SE_TRIPLE_FEXTENSION, 86, 0, 256);
     TUNABLE(SE_QUADRUPLE_FEXTENSION, 85, 0, 256);
-    TUNABLE(SE_FAIL_HIGH_NEG_FEXTENSION, 456, 0, 768);
+    TUNABLE(SE_BETA_NEG_FEXTENSION, 456, 0, 768);
     TUNABLE(SE_CUT_NODE_NEG_FEXTENSION, 202, 0, 640);
-    TUNABLE(SE_FAIL_LOW_NEG_FEXTENSION, 61, 0, 256);
+    TUNABLE(SE_ALPHA_NEG_FEXTENSION, 61, 0, 256);
     TUNABLE(SE_SCORE_NEG_FEXTENSION, 45, 0, 256);
 
     TUNABLE(MULTICUT_FAIL_FIRM_FACTOR, 567, 0, 1024);
 
     TUNABLE(MLDE_MAX_FDEPTH, 1262, 0, 2560);
-    TUNABLE(MLDE_MARGIN, 19, 0, 150);
+    TUNABLE(MLDE_MARGIN, 19, -100, 100);
     TUNABLE(MLDE_FEXTENSION, 69, 0, 256);
 
     TUNABLE(LDSE_MAX_FDEPTH, 863, 0, 2048);
@@ -520,6 +507,5 @@ namespace Sift {
     inline void TunableList::init() noexcept {
         SEE::init();
         LMR::init();
-        LMP::init();
     }
 }
