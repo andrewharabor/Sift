@@ -1074,10 +1074,10 @@ namespace Sift {
             return halfMoveDraw(noMoves) || insufficientMaterial() || repetition3Fold(ply);
         }
 
-        bool see(Move move, Int32 margin) const noexcept {
+        bool see(Move move, Int32 threshold) const noexcept {
             assert(move != Move::NULL_MOVE);
 
-            if (move.type() == MoveType::CASTLING) { return margin <= 0; }
+            if (move.type() == MoveType::CASTLING) { return threshold <= 0; }
 
             const auto pieceTypeValue = [](PieceType pieceType) { return SEE_PIECE_VALUES[pieceType.index()]; };
 
@@ -1094,7 +1094,7 @@ namespace Sift {
                 capturedType = PieceType::PAWN;
             }
 
-            score += pieceTypeValue(capturedType) - margin;
+            score += pieceTypeValue(capturedType) - threshold;
             if (score < 0) { return false; }
 
             score = pieceTypeValue(movedType) - score;

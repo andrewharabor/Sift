@@ -718,8 +718,7 @@ namespace Sift {
                         const Int32 freduction = [&] {
                             Int32 freduction = NMP_FRED_BASE;
                             freduction += NMP_FRED_FDEPTH_SCALE * fdepth / 1024;
-                            freduction +=
-                                std::min((curr.staticEval - beta) * NMP_FRED_STATIC_EVAL_DIFF_SCALE, NMP_FRED_STATIC_EVAL_DIFF_MAX);
+                            freduction += std::min((curr.staticEval - beta) * NMP_FRED_STATIC_EVAL_SCALE, NMP_FRED_STATIC_EVAL_MAX);
                             return freduction;
                         }();
 
@@ -754,12 +753,12 @@ namespace Sift {
                     const Int32 probcutFdepth = std::max(fdepth - PROBCUT_FREDUCTION, 1);
                     if (fdepth >= PROBCUT_MIN_FDEPTH && !ttPV && !Score::decisive(beta) && (ttMove == Move::NULL_MOVE || noisyTTMove) &&
                         (!ttHit || ttEntry.fdepth < probcutFdepth || ttEntry.score >= probcutBeta)) {
-                        const Int32 seeMargin = (probcutBeta - curr.staticEval) * PROBCUT_SEE_STATIC_EVAL_DIFF_SCALE / 128;
+                        const Int32 seeThreshold = (probcutBeta - curr.staticEval) * PROBCUT_SEE_THRESHOLD_STATIC_EVAL_SCALE / 128;
 
                         MoveOrder moveOrder = MoveOrder::probcut(moves.list, position, history, histStack, ttMove, ply);
                         Move move;
                         while ((move = moveOrder.next()) != Move::NULL_MOVE) {
-                            if (!position.see(move, seeMargin)) { continue; }
+                            if (!position.see(move, seeThreshold)) { continue; }
 
                             tt_.prefetch(position.hashAfter(move));
 
@@ -849,39 +848,38 @@ namespace Sift {
                                 continue;
                             }
 
-                            const Int32 quietHistoryPruningMargin = [&] {
-                                Int32 margin = QUIET_HISTORY_PRUNING_MARGIN_BASE;
-                                margin += QUIET_HISTORY_PRUNING_MARGIN_DEPTH_SCALE * fdepth / FDEPTH_SCALE;
+                            const Int32 qhpMargin = [&] {
+                                Int32 margin = QHP_MARGIN_BASE;
+                                margin += QHP_MARGIN_DEPTH_SCALE * fdepth / FDEPTH_SCALE;
                                 return margin;
                             }();
 
-                            if (lmrFdepth <= QUIET_HISTORY_PRUNING_MAX_FDEPTH && historyScore < quietHistoryPruningMargin &&
-                                move != curr.killerMove) {
+                            if (lmrFdepth <= QHP_MAX_FDEPTH && historyScore < qhpMargin && move != curr.killerMove) {
                                 moveOrder.skipQuiets();
                                 continue;
                             }
 
-                            const Int32 quietFPMargin = [&] {
-                                Int32 margin = QUIET_FP_MARGIN_BASE;
-                                margin += QUIET_FP_MARGIN_DEPTH_SCALE * fdepth / FDEPTH_SCALE;
-                                margin += historyScore / QUIET_FP_MARGIN_HISTORY_DIVISOR;
-                                margin += QUIET_FP_MARGIN_KILLER_SCALE * (move == curr.killerMove);
+                            const Int32 qfpMargin = [&] {
+                                Int32 margin = QFP_MARGIN_BASE;
+                                margin += QFP_MARGIN_DEPTH_SCALE * fdepth / FDEPTH_SCALE;
+                                margin += historyScore / QFP_MARGIN_HISTORY_DIVISOR;
+                                margin += QFP_MARGIN_KILLER_SCALE * (move == curr.killerMove);
                                 return margin;
                             }();
 
-                            if (lmrFdepth <= QUIET_FP_MAX_FDEPTH && !inCheck && !position.directCheck(move) &&
-                                curr.staticEval + quietFPMargin <= alpha) {
+                            if (lmrFdepth <= QFP_MAX_FDEPTH && !inCheck && !position.directCheck(move) &&
+                                curr.staticEval + qfpMargin <= alpha) {
                                 moveOrder.skipQuiets();
                                 continue;
                             }
                         } else {
-                            const Int32 noisyHistoryPruningMargin = [&] {
-                                Int32 margin = NOISY_HISTORY_PRUNING_MARGIN_BASE;
-                                margin += NOISY_HISTORY_PRUNING_MARGIN_DEPTH_SCALE * fdepth * fdepth / (FDEPTH_SCALE * FDEPTH_SCALE);
+                            const Int32 nhpMargin = [&] {
+                                Int32 margin = NHP_MARGIN_BASE;
+                                margin += NHP_MARGIN_DEPTH_SCALE * fdepth * fdepth / (FDEPTH_SCALE * FDEPTH_SCALE);
                                 return margin;
                             }();
 
-                            if (lmrFdepth <= NOISY_HISTORY_PRUNING_MAX_FDEPTH && historyScore < noisyHistoryPruningMargin) { continue; }
+                            if (lmrFdepth <= NHP_MAX_FDEPTH && historyScore < nhpMargin) { continue; }
 
                             const Int32 bnfpMargin = [&] {
                                 Int32 margin = BNFP_MARGIN_BASE;
@@ -895,24 +893,23 @@ namespace Sift {
                                 break;
                             }
 
-                            const Int32 captureFPMargin = [&] {
-                                Int32 margin = CAPTURE_FP_MARGIN_BASE;
-                                margin += CAPTURE_FP_MARGIN_DEPTH_SCALE * fdepth / FDEPTH_SCALE;
+                            const Int32 cfpMargin = [&] {
+                                Int32 margin = CFP_MARGIN_BASE;
+                                margin += CFP_MARGIN_DEPTH_SCALE * fdepth / FDEPTH_SCALE;
                                 return margin;
                             }();
 
-                            if (position.capture(move) && lmrFdepth <= CAPTURE_FP_MAX_FDEPTH && !inCheck &&
-                                curr.staticEval + captureFPMargin <= alpha) {
+                            if (position.capture(move) && lmrFdepth <= CFP_MAX_FDEPTH && !inCheck && curr.staticEval + cfpMargin <= alpha) {
                                 continue;
                             }
                         }
 
-                        const Int32 seePruningMargin =
-                            (quiet) ? (SEE_PRUNING_MARGIN_QUIET_DEPTH_SCALE * fdepth / FDEPTH_SCALE * fdepth / FDEPTH_SCALE) :
-                                      (std::min(SEE_PRUNING_MARGIN_NOISY_DEPTH_SCALE * fdepth / FDEPTH_SCALE -
-                                                    historyScore / SEE_PRUNING_MARGIN_NOISY_HISTORY_DIVISOR,
-                                          0));
-                        if (moveOrder.stage() >= MoveOrderStage::QUIET && !position.see(move, seePruningMargin)) { continue; }
+                        const Int32 seeThreshold = (quiet) ?
+                                                       (SEE_THRESHOLD_QUIET_DEPTH_SCALE * fdepth / FDEPTH_SCALE * fdepth / FDEPTH_SCALE) :
+                                                       (std::min(SEE_THRESHOLD_NOISY_DEPTH_SCALE * fdepth / FDEPTH_SCALE -
+                                                                     historyScore / SEE_THRESHOLD_NOISY_HISTORY_DIVISOR,
+                                                           0));
+                        if (moveOrder.stage() >= MoveOrderStage::QUIET && !position.see(move, seeThreshold)) { continue; }
                     }
                 }
 
@@ -1307,7 +1304,7 @@ namespace Sift {
                         continue;
                     }
 
-                    if (!position.see(move, QSEARCH_SEE_PRUNING_MARGIN)) { continue; }
+                    if (!position.see(move, QSEARCH_SEE_THRESHOLD)) { continue; }
                 }
 
                 tt_.prefetch(position.hashAfter(move));
