@@ -671,12 +671,12 @@ namespace Sift {
                     }
 
                     const Int32 rfpMargin = [&] {
-                        Int32 margin = 0;
-                        margin += RFP_MARGIN_LINEAR_DEPTH_SCALE * fdepth / FDEPTH_SCALE;
-                        margin += RFP_MARGIN_QUADRATIC_DEPTH_SCALE * fdepth / FDEPTH_SCALE * fdepth / FDEPTH_SCALE;
-                        margin -= RFP_MARGIN_IMPROVING_SCALE * improving;
-                        margin += RFP_MARGIN_COMPLEXITY_SCALE * complexity / 1024;
-                        return margin;
+                        Int64 margin = 0;
+                        margin += static_cast<Int64>(RFP_MARGIN_LINEAR_DEPTH_SCALE) * fdepth / FDEPTH_SCALE;
+                        margin += static_cast<Int64>(RFP_MARGIN_QUADRATIC_DEPTH_SCALE) * fdepth * fdepth / (FDEPTH_SCALE * FDEPTH_SCALE);
+                        margin -= static_cast<Int64>(RFP_MARGIN_IMPROVING_SCALE) * improving;
+                        margin += static_cast<Int64>(RFP_MARGIN_COMPLEXITY_SCALE) * complexity / 1024;
+                        return static_cast<Int32>(margin);
                     }();
 
                     if (fdepth <= RFP_MAX_FDEPTH && curr.eval - rfpMargin >= beta) {
@@ -829,18 +829,23 @@ namespace Sift {
                 if constexpr (!ROOT_NODE) {
                     if (!Score::loss(bestScore)) {
                         const Int32 lmrFdepth = [&] {
-                            const Int32 freduction = (baseLMR + ttPV * LMR_FDEPTH_TT_PV_SCALE) * FDEPTH_SCALE / 1024;
+                            Int32 freduction = baseLMR;
+                            freduction -= ((quiet) ? LMR_FDEPTH_QUIET_HISTORY_SCALE : LMR_FDEPTH_NOISY_HISTORY_SCALE) * historyScore / 4096;
+                            freduction += LMR_FDEPTH_NON_PV_SCALE * !PV_NODE;
+                            freduction += LMR_FDEPTH_NON_IMPROVING_SCALE * !improving;
+                            freduction *= FDEPTH_SCALE;
+                            freduction /= 1024;
                             return std::max(fdepth - freduction, 0);
                         }();
 
                         if (quiet) {
                             const Int32 lmpMargin = [&] {
-                                Int32 margin = LMP_MARGIN_BASE;
-                                margin += LMP_MARGIN_DEPTH_SCALE * fdepth / FDEPTH_SCALE * fdepth / FDEPTH_SCALE;
-                                margin = margin * LMP_MARGIN_IMPROVING_SCALE * (improving + 1) / 256;
-                                margin += LMP_MARGIN_HISTORY_SCALE * historyScore / 32768;
+                                Int64 margin = LMP_MARGIN_BASE;
+                                margin += static_cast<Int64>(LMP_MARGIN_DEPTH_SCALE) * fdepth * fdepth / (FDEPTH_SCALE * FDEPTH_SCALE);
+                                margin = margin * (improving ? LMP_MARGIN_IMPROVING_SCALE : LMP_MARGIN_NON_IMPROVING_SCALE) / 256;
+                                margin += static_cast<Int64>(LMP_MARGIN_HISTORY_SCALE) * historyScore / 32768;
                                 margin /= 256;
-                                return margin;
+                                return static_cast<Int32>(margin);
                             }();
 
                             if (movesTried >= lmpMargin) {
@@ -848,20 +853,9 @@ namespace Sift {
                                 continue;
                             }
 
-                            const Int32 qhpMargin = [&] {
-                                Int32 margin = QHP_MARGIN_BASE;
-                                margin += QHP_MARGIN_DEPTH_SCALE * fdepth / FDEPTH_SCALE;
-                                return margin;
-                            }();
-
-                            if (lmrFdepth <= QHP_MAX_FDEPTH && historyScore < qhpMargin && move != curr.killerMove) {
-                                moveOrder.skipQuiets();
-                                continue;
-                            }
-
                             const Int32 qfpMargin = [&] {
                                 Int32 margin = QFP_MARGIN_BASE;
-                                margin += QFP_MARGIN_DEPTH_SCALE * fdepth / FDEPTH_SCALE;
+                                margin += QFP_MARGIN_DEPTH_SCALE * lmrFdepth / FDEPTH_SCALE;
                                 margin += historyScore / QFP_MARGIN_HISTORY_DIVISOR;
                                 margin += QFP_MARGIN_KILLER_SCALE * (move == curr.killerMove);
                                 return margin;
@@ -872,43 +866,54 @@ namespace Sift {
                                 moveOrder.skipQuiets();
                                 continue;
                             }
-                        } else {
-                            const Int32 nhpMargin = [&] {
-                                Int32 margin = NHP_MARGIN_BASE;
-                                margin += NHP_MARGIN_DEPTH_SCALE * fdepth * fdepth / (FDEPTH_SCALE * FDEPTH_SCALE);
+
+                            const Int32 qhpMargin = [&] {
+                                Int32 margin = QHP_MARGIN_BASE;
+                                margin += QHP_MARGIN_DEPTH_SCALE * fdepth / FDEPTH_SCALE;
                                 return margin;
                             }();
 
-                            if (lmrFdepth <= NHP_MAX_FDEPTH && historyScore < nhpMargin) { continue; }
-
+                            if (fdepth <= QHP_MAX_FDEPTH && historyScore < qhpMargin && move != curr.killerMove) {
+                                moveOrder.skipQuiets();
+                                continue;
+                            }
+                        } else {
                             const Int32 bnfpMargin = [&] {
                                 Int32 margin = BNFP_MARGIN_BASE;
-                                margin += BNFP_MARGIN_DEPTH_SCALE * fdepth / FDEPTH_SCALE;
+                                margin += BNFP_MARGIN_DEPTH_SCALE * lmrFdepth / FDEPTH_SCALE;
                                 margin += historyScore / BNFP_MARGIN_HISTORY_DIVISOR;
                                 return margin;
                             }();
 
-                            if (moveOrder.stage() >= MoveOrderStage::BAD_NOISY && lmrFdepth <= BNFP_MAX_FDEPTH && !inCheck &&
+                            if (lmrFdepth <= BNFP_MAX_FDEPTH && moveOrder.stage() >= MoveOrderStage::BAD_NOISY && !inCheck &&
                                 curr.staticEval + bnfpMargin <= alpha) {
                                 break;
                             }
 
                             const Int32 cfpMargin = [&] {
                                 Int32 margin = CFP_MARGIN_BASE;
-                                margin += CFP_MARGIN_DEPTH_SCALE * fdepth / FDEPTH_SCALE;
+                                margin += CFP_MARGIN_DEPTH_SCALE * lmrFdepth / FDEPTH_SCALE;
                                 return margin;
                             }();
 
-                            if (position.capture(move) && lmrFdepth <= CFP_MAX_FDEPTH && !inCheck && curr.staticEval + cfpMargin <= alpha) {
+                            if (lmrFdepth <= CFP_MAX_FDEPTH && position.capture(move) && !inCheck && curr.staticEval + cfpMargin <= alpha) {
                                 continue;
                             }
+
+                            const Int32 nhpMargin = [&] {
+                                Int64 margin = NHP_MARGIN_BASE;
+                                margin += static_cast<Int64>(NHP_MARGIN_DEPTH_SCALE) * fdepth * fdepth / (FDEPTH_SCALE * FDEPTH_SCALE);
+                                return static_cast<Int32>(margin);
+                            }();
+
+                            if (fdepth <= NHP_MAX_FDEPTH && historyScore < nhpMargin) { continue; }
                         }
 
-                        const Int32 seeThreshold = (quiet) ?
-                                                       (SEE_THRESHOLD_QUIET_DEPTH_SCALE * fdepth / FDEPTH_SCALE * fdepth / FDEPTH_SCALE) :
-                                                       (std::min(SEE_THRESHOLD_NOISY_DEPTH_SCALE * fdepth / FDEPTH_SCALE -
-                                                                     historyScore / SEE_THRESHOLD_NOISY_HISTORY_DIVISOR,
-                                                           0));
+                        const Int32 seeThreshold = (quiet) ? (static_cast<Int32>(static_cast<Int64>(SEE_THRESHOLD_QUIET_DEPTH_SCALE) *
+                                                                                 lmrFdepth * lmrFdepth / (FDEPTH_SCALE * FDEPTH_SCALE))) :
+                                                             (std::min(SEE_THRESHOLD_NOISY_DEPTH_SCALE * fdepth / FDEPTH_SCALE -
+                                                                           historyScore / SEE_THRESHOLD_NOISY_HISTORY_DIVISOR,
+                                                                 0));
                         if (moveOrder.stage() >= MoveOrderStage::QUIET && !position.see(move, seeThreshold)) { continue; }
                     }
                 }
@@ -920,9 +925,8 @@ namespace Sift {
                             ttEntry.fdepth + SE_TT_FDEPTH_OFFSET >= fdepth && ttEntry.bound != TTBound::UPPER &&
                             !Score::decisive(ttEntry.score)) {
                             const Int32 seBetaMargin = SE_BETA_MARGIN_BASE + SE_BETA_MARGIN_PREV_PV_SCALE * (ttPV && !PV_NODE);
-                            const Int32 seBeta =
-                                std::max(ttEntry.score - fdepth * seBetaMargin / (FDEPTH_SCALE * 128), Score::MATED_IN_MAX);
-                            const Int32 seFdepth = fdepth / 2;
+                            const Int32 seBeta = ttEntry.score - fdepth * seBetaMargin / (FDEPTH_SCALE * 128);
+                            const Int32 seFdepth = fdepth * SE_FDEPTH_SCALE / 128;
 
                             curr.excludedMove = move;
                             const Int32 score = search<false, false>(thread, seFdepth, seBeta - 1, seBeta, ply, moveStackIdx + 1, cutNode);
@@ -998,7 +1002,8 @@ namespace Sift {
 
                 if (fdepth >= LMR_MIN_FDEPTH && movesTried >= LMR_MIN_MOVES + ROOT_NODE) {
                     Int32 lmrFreduction = [&] {
-                        Int32 freduction = baseLMR + LMR_FRED_OFFSET;
+                        Int32 freduction = baseLMR;
+                        freduction += LMR_FRED_OFFSET;
                         freduction -= ((quiet) ? LMR_FRED_QUIET_HISTORY_SCALE : LMR_FRED_NOISY_HISTORY_SCALE) * historyScore / 4096;
                         freduction += LMR_FRED_NON_PV_SCALE * !PV_NODE;
                         freduction -= LMR_FRED_TT_PV_SCALE * ttPV;
