@@ -749,7 +749,7 @@ namespace Sift {
                         }
                     }
 
-                    const Int32 probcutBeta = beta + PROBCUT_BETA_OFFSET - improving * PROBCUT_BETA_IMPROVING_SCALE;
+                    const Int32 probcutBeta = beta + PROBCUT_BETA_OFFSET + improving * PROBCUT_BETA_IMPROVING_SCALE;
                     const Int32 probcutFdepth = std::max(fdepth - PROBCUT_FREDUCTION, 1);
                     if (fdepth >= PROBCUT_MIN_FDEPTH && !ttPV && !Score::decisive(beta) && (ttMove == Move::NULL_MOVE || noisyTTMove) &&
                         (!ttHit || ttEntry.fdepth < probcutFdepth || ttEntry.score >= probcutBeta)) {
@@ -869,7 +869,7 @@ namespace Sift {
 
                             const Int32 qhpMargin = [&] {
                                 Int32 margin = QHP_MARGIN_BASE;
-                                margin += QHP_MARGIN_DEPTH_SCALE * fdepth / FDEPTH_SCALE;
+                                margin -= QHP_MARGIN_DEPTH_SCALE * fdepth / FDEPTH_SCALE;
                                 return margin;
                             }();
 
@@ -902,7 +902,7 @@ namespace Sift {
 
                             const Int32 nhpMargin = [&] {
                                 Int64 margin = NHP_MARGIN_BASE;
-                                margin += static_cast<Int64>(NHP_MARGIN_DEPTH_SCALE) * fdepth * fdepth / (FDEPTH_SCALE * FDEPTH_SCALE);
+                                margin -= static_cast<Int64>(NHP_MARGIN_DEPTH_SCALE) * fdepth * fdepth / (FDEPTH_SCALE * FDEPTH_SCALE);
                                 return static_cast<Int32>(margin);
                             }();
 
@@ -1055,7 +1055,7 @@ namespace Sift {
                 if constexpr (PV_NODE) {
                     if (movesTried == 1 || score > alpha) {
                         if (ROOT_NODE || (move == ttMove && ttEntry.fdepth >= PRE_QSEARCH_MIN_TT_FDEPTH)) {
-                            newFdepth = std::max(newFdepth, PRE_QSEARCH_FEXTENSION);
+                            newFdepth = std::max(newFdepth, PRE_QSEARCH_FDEPTH);
                         }
                         score = -search<true, false>(thread, newFdepth, -beta, -alpha, ply + 1, moveStackIdx + 1, false);
                     }
