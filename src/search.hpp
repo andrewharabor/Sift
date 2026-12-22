@@ -555,7 +555,14 @@ namespace Sift {
             if constexpr (!ROOT_NODE) {
                 if (position.halfmoves() >= 3 && alpha < drawScore && position.upcomingRepetition(ply)) {
                     alpha = drawScore;
-                    if (alpha >= beta) { return alpha; }
+                    if (alpha >= beta) {
+                        if (!inCheck) {
+                            sharedHistory->updateCorrHist(position, histStack, ply, fdepth, alpha,
+                                Eval::adjusted(position, thread.nnue, thread.optimism, contempt_,
+                                    sharedHistory->correction(position, histStack, ply)));
+                        }
+                        return alpha;
+                    }
                 }
             }
 
@@ -964,6 +971,9 @@ namespace Sift {
                                 fextension += SE_TRIPLE_FEXTENSION * (score < seBeta - tripleFextMargin);
                                 fextension += SE_QUADRUPLE_FEXTENSION * (score < seBeta - quadrupleFextMargin);
                             } else if (score >= beta) {
+                                if (!inCheck && score > curr.staticEval) {
+                                    sharedHistory->updateCorrHist(position, histStack, ply, seFdepth, score, curr.staticEval);
+                                }
                                 return (!Score::decisive(score)) ? Utils::interpolate<1024>(score, beta, MULTICUT_FAIL_FIRM_FACTOR) : score;
                             } else if (ttEntry.score >= beta) {
                                 fextension -= SE_BETA_NEG_FEXTENSION;
