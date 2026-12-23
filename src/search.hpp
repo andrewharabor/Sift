@@ -831,12 +831,12 @@ namespace Sift {
                 const Int32 historyScore =
                     (quiet) ? history.quietScore(position, histStack, move, ply) : history.noisyScore(position, move);
 
-                const Int32 baseLMR = LMR_TABLE[quiet][static_cast<USize>(fdepth / FDEPTH_SCALE)][static_cast<USize>(movesTried + 1)];
+                const Int32 lmrBase = LMR_TABLE[quiet][static_cast<USize>(fdepth / FDEPTH_SCALE)][static_cast<USize>(movesTried + 1)];
 
                 if constexpr (!ROOT_NODE) {
                     if (!Score::loss(bestScore)) {
                         const Int32 lmrFdepth = [&] {
-                            Int32 freduction = baseLMR;
+                            Int32 freduction = lmrBase;
                             freduction -= ((quiet) ? LMR_FDEPTH_QUIET_HISTORY_SCALE : LMR_FDEPTH_NOISY_HISTORY_SCALE) * historyScore / 4096;
                             freduction += LMR_FDEPTH_NON_PV_SCALE * !PV_NODE;
                             freduction += LMR_FDEPTH_NON_IMPROVING_SCALE * !improving;
@@ -1013,19 +1013,27 @@ namespace Sift {
                 Int32 score = 0;
 
                 if (fdepth >= LMR_MIN_FDEPTH && movesTried >= LMR_MIN_MOVES + ROOT_NODE) {
-                    Int32 lmrFreduction = [&] {
-                        Int32 freduction = baseLMR;
+                    const Int32 lmrFreduction = [&] {
+                        Int32 freduction = lmrBase;
                         freduction += LMR_FRED_OFFSET;
                         freduction -= ((quiet) ? LMR_FRED_QUIET_HISTORY_SCALE : LMR_FRED_NOISY_HISTORY_SCALE) * historyScore / 4096;
-                        freduction += LMR_FRED_NON_PV_SCALE * !PV_NODE;
-                        freduction -= LMR_FRED_TT_PV_SCALE * ttPV;
                         freduction -= LMR_FRED_IMPROVING_SCALE * improving;
                         freduction -= LMR_FRED_GIVES_CHECK_SCALE * givesCheck;
+                        freduction -= LMR_FRED_IN_CHECK_SCALE * inCheck;
+                        freduction += LMR_WINNING_BETA_SCALE * Score::win(beta);
                         freduction += LMR_FRED_CUT_NODE_SCALE * cutNode;
+                        freduction += LMR_FRED_NON_PV_SCALE * !PV_NODE;
                         freduction += LMR_FRED_KILLER_SCALE * (move == curr.killerMove);
-                        freduction += LMR_FRED_TT_PV_FAIL_LOW_SCALE * (ttPV && ttHit && ttEntry.score <= alpha);
-                        freduction += LMR_FRED_ALPHA_RAISES_SCALE * alphaRaises;
                         freduction += LMR_FRED_NOISY_TT_MOVE_SCALE * noisyTTMove;
+                        freduction += LMR_FRED_NO_TT_MOVE_SCALE * (cutNode && !ttPV && ttMove == Move::NULL_MOVE);
+                        freduction += LMR_FRED_TT_EXACT_SCALE * (ttEntry.bound == TTBound::EXACT);
+                        freduction += LMR_FRED_TT_FAIL_LOW_SCALE * (ttHit && ttEntry.score <= alpha);
+                        freduction += LMR_FRED_TT_LOW_FDEPTH_SCALE * (ttHit && ttEntry.fdepth < fdepth);
+                        freduction -= LMR_FRED_TT_PV_SCALE * ttPV;
+                        freduction -= LMR_FRED_TT_PV_CAPTURE_SCALE * (ttPV && !cutNode && position.capture(move));
+                        freduction -= LMR_FRED_TT_PV_ALPHA_RAISE_SCALE * (ttPV && ttHit && ttEntry.score > alpha);
+                        freduction -= LMR_FRED_TT_PV_HIGH_FDEPTH_SCALE * (ttPV && ttEntry.fdepth >= fdepth);
+                        freduction += LMR_FRED_ALPHA_RAISES_SCALE * alphaRaises;
                         freduction -= LMR_FRED_MOVES_TRIED_SCALE * movesTried;
                         freduction -= LMR_FRED_COMPLEXITY_SCALE * complexity / 128;
                         freduction *= FDEPTH_SCALE;
