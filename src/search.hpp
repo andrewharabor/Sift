@@ -1354,9 +1354,11 @@ namespace Sift {
                     bestMove = move;
                     bound = TTBound::EXACT;
 
-                    curr.pv.clear();
-                    curr.pv.add(move);
-                    for (Move pvMove : next.pv) { curr.pv.add(pvMove); }
+                    if constexpr (PV_NODE) {
+                        curr.pv.clear();
+                        curr.pv.add(move);
+                        for (Move pvMove : next.pv) { curr.pv.add(pvMove); }
+                    }
                 }
 
                 if (score >= beta) {
@@ -1366,6 +1368,10 @@ namespace Sift {
             }
 
             if (inCheck && movesTried == 0) { return Score::matedIn(static_cast<Int32>(ply)); }
+
+            if (bestScore >= beta && !Score::decisive(bestScore) && !Score::decisive(beta)) {
+                bestScore = Utils::interpolate<1024>(bestScore, beta, QSEARCH_FAIL_FIRM_FACTOR);
+            }
 
             tt_.store(position.hash(), static_cast<Int32>(ply), bestScore, rawStaticEval, bestMove, 0, ttPV, bound);
 
