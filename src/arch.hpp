@@ -48,10 +48,10 @@ namespace Sift {
 
         static constexpr Int32 SCALE = 400;
 
-        static constexpr Array<Int32, 33> PIECE_COUNT_SCALE = {1024, 1024, 1024, 1024, 559, 507, 922, 1168, 1355, 1395, 1769, 1841, 1851,
-            1958, 1916, 1931, 1932, 1942, 1841, 1861, 1879, 1887, 1710, 1737, 1682, 1779, 1566, 1697, 1518, 1708, 1497, 1660, 1397};
+        static constexpr Array<Int32, 33> PIECE_COUNT_SCALE = {1024, 1024, 1024, 1024, 684, 1667, 1508, 1627, 1679, 1603, 1846, 1924, 1970,
+            2040, 2025, 2016, 2041, 1996, 1922, 1931, 1949, 1944, 1734, 1741, 1708, 1792, 1610, 1735, 1558, 1745, 1594, 1708, 1541};
         static constexpr Int32 SCORE_CUTOFF = 180;
-        static constexpr Int32 SLOPE = 886;
+        static constexpr Int32 SLOPE = 869;
 
         static constexpr bool needsMirror(Square kingSquare) noexcept { return kingSquare.file() > File::D; }
 
