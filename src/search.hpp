@@ -334,9 +334,11 @@ namespace Sift {
 
             tt_.age();
 
-            multiPV_ = static_cast<USize>(OptionList::DEFAULT_MULTI_PV);
+            multiPV_ = static_cast<USize>(OPTIONS["MultiPV"].spinValue());
 
-            contempt_ = {static_cast<Int32>(OptionList::DEFAULT_CONTEMPT), static_cast<Int32>(OptionList::DEFAULT_CONTEMPT)};
+            const Int32 contemptVal = WDL::unnormalize(static_cast<Int32>(OPTIONS["Contempt"].spinValue()), position.materialScore());
+            contempt_[position.sideToMove().index()] = contemptVal;
+            contempt_[(~position.sideToMove()).index()] = -contemptVal;
 
             setTimeUp(false);
             timeManager_.limits(limits, position.sideToMove(), legalMoves.size());
