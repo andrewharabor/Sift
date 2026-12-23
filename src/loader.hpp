@@ -2,7 +2,6 @@
 
 #include <cassert>
 #include <cstddef>
-#include <cstring>
 
 #include "network.hpp"
 #include "numa.hpp"
