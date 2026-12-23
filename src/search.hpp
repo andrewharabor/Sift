@@ -953,6 +953,7 @@ namespace Sift {
                                     margin += SE_TRIPLE_FEXT_MARGIN_PV_SCALE * PV_NODE;
                                     margin += SE_TRIPLE_FEXT_MARGIN_NEW_PV_SCALE * (PV_NODE && !(ttHit && ttEntry.pv));
                                     margin += SE_TRIPLE_FEXT_MARGIN_NOISY_TT_MOVE_SCALE * noisyTTMove;
+                                    margin += SE_TRIPLE_FEXT_MARGIN_KILLER_SCALE * (move == curr.killerMove);
                                     margin += SE_TRIPLE_FEXT_MARGIN_COMPLEXITY_SCALE * complexity / 8192;
                                     return margin;
                                 }();
@@ -962,6 +963,7 @@ namespace Sift {
                                     margin += SE_QUADRUPLE_FEXT_MARGIN_PV_SCALE * PV_NODE;
                                     margin += SE_QUADRUPLE_FEXT_MARGIN_NEW_PV_SCALE * (PV_NODE && !(ttHit && ttEntry.pv));
                                     margin += SE_QUADRUPLE_FEXT_MARGIN_NOISY_TT_MOVE_SCALE * noisyTTMove;
+                                    margin += SE_QUADRUPLE_FEXT_MARGIN_KILLER_SCALE * (move == curr.killerMove);
                                     margin += SE_QUADRUPLE_FEXT_MARGIN_COMPLEXITY_SCALE * complexity / 8192;
                                     return margin;
                                 }();
