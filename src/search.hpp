@@ -1324,7 +1324,7 @@ namespace Sift {
             Move move;
             while ((move = moveOrder.next()) != Move::NULL_MOVE) {
                 if (!Score::loss(bestScore)) {
-                    if (movesTried >= QSEARCH_MAX_MOVES) { break; }
+                    if (movesTried >= QSEARCH_MAX_MOVES && !position.directCheck(move)) { break; }
 
                     if (!inCheck && futility <= alpha && !position.see(move, 1)) {
                         bestScore = std::max(bestScore, futility);
@@ -1368,6 +1368,10 @@ namespace Sift {
             }
 
             if (inCheck && movesTried == 0) { return Score::matedIn(static_cast<Int32>(ply)); }
+
+            if (bestMove != Move::NULL_MOVE && bestScore >= beta && position.noisy(bestMove)) {
+                history.updateNoisyHists(position, bestMove, QSEARCH_NOISY_BONUS);
+            }
 
             if (bestScore >= beta && !Score::decisive(bestScore) && !Score::decisive(beta)) {
                 bestScore = Utils::interpolate<1024>(bestScore, beta, QSEARCH_FAIL_FIRM_FACTOR);
