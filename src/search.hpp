@@ -972,11 +972,11 @@ namespace Sift {
                                 fextension += SE_DOUBLE_FEXTENSION * (score < seBeta - doubleFextMargin);
                                 fextension += SE_TRIPLE_FEXTENSION * (score < seBeta - tripleFextMargin);
                                 fextension += SE_QUADRUPLE_FEXTENSION * (score < seBeta - quadrupleFextMargin);
-                            } else if (score >= beta) {
+                            } else if (score >= beta && !Score::decisive(score)) {
                                 if (!inCheck && score > curr.staticEval) {
                                     sharedHistory->updateCorrHist(position, histStack, ply, seFdepth, score, curr.staticEval);
                                 }
-                                return (!Score::decisive(score)) ? Utils::interpolate<1024>(score, beta, MULTICUT_FAIL_FIRM_FACTOR) : score;
+                                return Utils::interpolate<1024>(score, beta, MULTICUT_FAIL_FIRM_FACTOR);
                             } else if (ttEntry.score >= beta) {
                                 fextension -= SE_BETA_NEG_FEXTENSION;
                             } else if (cutNode) {
