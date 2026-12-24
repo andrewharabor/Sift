@@ -91,7 +91,7 @@ Sift is compliant with the [UCI protocol](https://gist.github.com/DOBRO/2592c6da
 | `TBProbeDepth` | Spin     | 0           | [0, 250]               | Minimum search depth to probe endgame tablebases at.                              |
 | `MoveOverhead` | Spin     | 10          | [0, 10000]             | Amount of time assumed to be lost to overhead per move (in ms).                   |
 | `ShowWDL`      | Check    | `true`      | `false`, `true`        | Display predicted win/draw/loss probabilities in search output.                   |
-| `ShowCurrMove` | Check    | `false`     | `false`, `true`        | Display the current root move being considered in search output.                  |
+| `ShowCurrMove` | Check    | `true`      | `false`, `true`        | Display the current root move being considered in search output.                  |
 
 ## Credit
 

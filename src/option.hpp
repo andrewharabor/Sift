@@ -156,7 +156,7 @@ namespace Sift {
 
         static constexpr bool DEFAULT_SHOW_WDL = true;
 
-        static constexpr bool DEFAULT_SHOW_CURR_MOVE = false;
+        static constexpr bool DEFAULT_SHOW_CURR_MOVE = true;
 
         constexpr OptionList() noexcept : options_() {}
 
