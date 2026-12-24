@@ -8,6 +8,7 @@
 #include "cuckoo.hpp"
 #include "loader.hpp"
 #include "numa.hpp"
+#include "tb.hpp"
 #include "tunable.hpp"
 #include "uci.hpp"
 
@@ -53,7 +54,8 @@ int main(int argc, const char* argv[]) {
 
     const int exitCode = run(args);
 
-    NetLoader::cleanup();
+    NetLoader::cleanUp();
+    TB::cleanUp();
 
     return exitCode;
 }

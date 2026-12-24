@@ -4,7 +4,7 @@ NUMA ?= off
 
 BUILD_DIR := build/$(ARCH)
 
-ENGINE_SRCS := src/main.cpp
+ENGINE_SRCS := src/main.cpp src/pyrrhic/tbprobe.cpp
 ENGINE_OBJS := $(ENGINE_SRCS:%.cpp=$(BUILD_DIR)/%.o)
 ENGINE_DEPS := $(ENGINE_OBJS:%.o=%.d)
 
@@ -12,9 +12,10 @@ PERM_SRCS := tools/permute.cpp
 PERM_OBJS := $(PERM_SRCS:%.cpp=$(BUILD_DIR)/%.o)
 PERM_DEPS := $(PERM_OBJS:%.o=%.d)
 
-recsearch = $(foreach d,$(wildcard $(1:=/*)),$(call rwildcard,$d,$2) $(filter $(subst *,%,$2),$d))
-
-HEADERS := $(call recsearch,src,*.hpp)
+recsearch = $(foreach d,$(wildcard $(1:=/*)),$(call recsearch,$d,$2) $(filter $(subst *,%,$2),$d))
+FILE_DIRS := src tools
+FILE_EXTS := cpp hpp c h
+FILES := $(foreach dir,$(FILE_DIRS),$(foreach ext,$(FILE_EXTS),$(call recsearch,$(dir),*.$(ext))))
 
 CPP_FLAGS := -MMD -MP -Isrc
 CXX_FLAGS := -std=c++20 -pedantic -Wall -Wextra -Wshadow -Wconversion -fdiagnostics-color=always
@@ -202,6 +203,8 @@ $(NETWORK_FILE):
 
 $(BUILD_DIR)/src/main.o: $(PERMED_NETWORK_FILE)
 
+$(BUILD_DIR)/src/pyrrhic/tbprobe.o: CXX_FLAGS += -Wno-conversion
+
 $(BUILD_DIR)/%.o: %.cpp
 	$(MKDIR) "$(subst /,$(SEP),$(dir $@))"
 	$(CXX) $(CPP_FLAGS) $(CXX_FLAGS) -c $< -o $@
@@ -212,7 +215,7 @@ $(BUILD_DIR)/%.o: %.cpp
 engine: $(ENGINE_EXEC)
 
 .PHONY: format
-format: $(HEADERS) $(ENGINE_SRCS) $(PERM_SRCS)
+format: $(FILES)
 	clang-format -i --verbose $^
 
 .PHONY: clean

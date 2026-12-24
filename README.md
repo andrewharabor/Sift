@@ -10,9 +10,9 @@ _This project does not contain any code written by generative-AI models._
 
 ## Estimated Strength
 
-The following are ELO and ranking estimates of Sift's single-CPU playing strength compared to other chess engines.
+The following are ELO and ranking estimates of Sift's single-CPU playing strength compared to other chess engines (as of each version's release date).
 
-| **Version** | **Release Date** | **[CCRL Blitz](https://computerchess.org.uk/404/cgi/compare_engines.cgi?class=Single-CPU+engines&only_best_in_class=on&num_best_in_class=1&print=Rating+list&profile_step=50&profile_numbers=1&print=Results+table&print=LOS+table&table_size=100&ct_from_elo=0&ct_to_elo=10000&match_length=30&cross_tables_for_best_versions_only=1&sort_tables=by+rating&diag=0&reference_list=None&recalibrate=no)** | **[CCRL 40/15](https://computerchess.org.uk/4040/cgi/compare_engines.cgi?class=Single-CPU+engines&only_best_in_class=on&num_best_in_class=1&print=Rating+list&profile_step=50&profile_numbers=1&print=Results+table&print=LOS+table&table_size=100&ct_from_elo=0&ct_to_elo=10000&match_length=30&cross_tables_for_best_versions_only=1&sort_tables=by+rating&diag=0&reference_list=None&recalibrate=no)** | **[CEGT 40/20](http://www.cegt.net/40_40%20Rating%20List/40_40%20SingleVersion/rangliste.html)** | **[Ipman R9](https://ipmanchess.yolasite.com/r9-7945hx.php)** | **[COPE All-Round Bullet](https://cope-chess.live/ratings?rating_list_id=5)** | **[COPE All-Round Rapid](https://cope-chess.live/ratings?rating_list_id=6)** |
+| **Version** | **Release Date** | **[CCRL Blitz](https://computerchess.org.uk/404/cgi/compare_engines.cgi?class=Single-CPU+engines&only_best_in_class=on&num_best_in_class=1&print=Rating+list&profile_step=50&profile_numbers=1&print=Results+table&print=LOS+table&table_size=100&ct_from_elo=0&ct_to_elo=10000&match_length=30&cross_tables_for_best_versions_only=1&sort_tables=by+rating&diag=0&reference_list=None&recalibrate=no)** | **[CCRL 40/15](https://computerchess.org.uk/4040/cgi/compare_engines.cgi?class=Single-CPU+engines&only_best_in_class=on&num_best_in_class=1&print=Rating+list&profile_step=50&profile_numbers=1&print=Results+table&print=LOS+table&table_size=100&ct_from_elo=0&ct_to_elo=10000&match_length=30&cross_tables_for_best_versions_only=1&sort_tables=by+rating&diag=0&reference_list=None&recalibrate=no)** | **[CEGT 40/20](http://www.cegt.net/40_40%20Rating%20List/40_40%20SingleVersion/rangliste.html)** | **[Ipman R9](https://ipmanchess.yolasite.com/r9-7945hx.php)** | **[COPE Bullet](https://cope-chess.live/ratings/all-round-bullet)** | **[COPE Rapid](https://cope-chess.live/ratings/all-round-rapid)** |
 |-------------|------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------|---------------------------------------------------------------|-------------------------------------------------------------------------------|------------------------------------------------------------------------------|
 | 1.0.0       | Oct 31, 2026     | 3747 (#14)                                                                                                                                                                                                                                                                                                                                                                                               | 3607 (#11)                                                                                                                                                                                                                                                                                                                                                                                                | 3597 (#13)                                                                                       | 3561 (#12)                                                    | 3708 (#11)                                                                    | 3744 (#8)                                                                    |
 
@@ -76,29 +76,30 @@ Sift is compliant with the [UCI protocol](https://gist.github.com/DOBRO/2592c6da
 
 ### UCI Options
 
-| **Name**       | **Type** | **Default** | **Range**         | **Description**                                                                   |
-|----------------|----------|-------------|-------------------|-----------------------------------------------------------------------------------|
-| `Hash`         | Spin     | 16          | [1, 33554432]     | Memory allocated to the internal transposition table (in MiB).                    |
-| `ClearHash`    | Button   | N/A         | N/A               | Resets all internal state; equivalent to the `ucinewgame` command.                |
-| `Threads`      | Spin     | 1           | [1, 2048]         | Number of threads used to search.                                                 |
-| `MultiPV`      | Spin     | 1           | [1, 256]          | Number of lines to search at once.                                                |
-| `Contempt`     | Spin     | 0           | [-10000, 10000]   | Static offset applied to all evaluations; roughly equates to the value of a draw. |
-| `MoveOverhead` | Spin     | 10          | [0, 10000]        | Amount of time assumed to be lost to overhead per move (in ms).                   |
-| `ShowWDL`      | Check    | `true`      | `false`, `true`   | Display predicted win/draw/loss probabilities in search output.                   |
-| `ShowCurrMove` | Check    | `false`     | `false`, `true`   | Display the current root move being considered in search output.                  |
+| **Name**       | **Type** | **Default** | **Range**              | **Description**                                                                   |
+| -------------- | -------- | ----------- | ---------------------- | --------------------------------------------------------------------------------- |
+| `Hash`         | Spin     | 16          | [1, 33554432]          | Memory allocated to the internal transposition table (in MiB).                    |
+| `ClearHash`    | Button   | N/A         | N/A                    | Resets all internal state; equivalent to the `ucinewgame` command.                |
+| `Threads`      | Spin     | 1           | [1, 2048]              | Number of threads used to search.                                                 |
+| `MultiPV`      | Spin     | 1           | [1, 256]               | Number of lines to search at once.                                                |
+| `Contempt`     | Spin     | 0           | [-10000, 10000]        | Static offset applied to all evaluations; roughly equates to the value of a draw. |
+| `TBPath`       | String   | `<empty>`   | Any path, or `<empty>` | Path to Syzygy endgame tablebases to probe during search                          |
+| `TBPieceLimit` | Spin     | 7           | [0, 7]                 | Maximum number of pieces on the board to probe endgame tablebases with            |
+| `TBProbeDepth` | Spin     | 0           | [0, 250]               | Minimum search depth to probe endgame tablebases at                               |
+| `MoveOverhead` | Spin     | 10          | [0, 10000]             | Amount of time assumed to be lost to overhead per move (in ms).                   |
+| `ShowWDL`      | Check    | `true`      | `false`, `true`        | Display predicted win/draw/loss probabilities in search output.                   |
+| `ShowCurrMove` | Check    | `false`     | `false`, `true`        | Display the current root move being considered in search output.                  |
 
 ## Credit
 
-Sift uses the [incbin](https://github.com/graphitemaster/incbin) library for embedding of neural network files within the engine binary.
+Sift uses [incbin](https://github.com/graphitemaster/incbin) for embedding neural network files within the engine binary and [Pyrrhic](https://github.com/AndyGrant/Pyrrhic) for probing Syzygy endgame tablebases.
 
 Other tools used throughout Sift's development include:
 
-- [fastchess](https://github.com/Disservin/fastchess), for running local SPRT tests
-- [OpenBench](https://github.com/AndyGrant/OpenBench), for running SPSA parameter tuning
-- [Weather Factory](https://github.com/jnlt3/weather-factory), also for running SPSA parameter tuning
+- [fastchess](https://github.com/Disservin/fastchess) for running local SPRT tests
+- [OpenBench](https://github.com/AndyGrant/OpenBench) and [Weather Factory](https://github.com/jnlt3/weather-factory) for running SPSA parameter tuning
 - [WDL_model](https://github.com/official-stockfish/WDL_model), for calculating the win/draw/loss probabilities displayed during search
-- [Cute Chess](https://cutechess.com/), for playing against the engine and displaying matches
-- [BanksiaGUI](https://banksiagui.com/), also for playing against the engine and displaying matches
+- [Cute Chess](https://cutechess.com/), [BanksiaGUI](https://banksiagui.com/), and [En Croissant](https://encroissant.org/) for displaying engine matches and analysis
 
 ## Other Acknowledgements
 

@@ -4,9 +4,11 @@
 #include <cassert>
 #include <functional>
 #include <string>
+#include <string_view>
 #include <variant>
 #include <vector>
 
+#include "score.hpp"
 #include "types.hpp"
 #include "utils.hpp"
 
@@ -137,6 +139,16 @@ namespace Sift {
         static constexpr Int64 DEFAULT_CONTEMPT = 0;
         static constexpr Int64 MIN_CONTEMPT = -10000;
         static constexpr Int64 MAX_CONTEMPT = 10000;
+
+        static constexpr std::string_view DEFAULT_TB_PATH = "<empty>";
+
+        static constexpr Int64 DEFAULT_TB_PIECE_LIMIT = 7;
+        static constexpr Int64 MIN_TB_PIECE_LIMIT = 0;
+        static constexpr Int64 MAX_TB_PIECE_LIMIT = 7;
+
+        static constexpr Int64 DEFAULT_TB_PROBE_DEPTH = 0;
+        static constexpr Int64 MIN_TB_PROBE_DEPTH = 0;
+        static constexpr Int64 MAX_TB_PROBE_DEPTH = 250;
 
         static constexpr Int64 DEFAULT_MOVE_OVERHEAD_MS = 10;
         static constexpr Int64 MIN_MOVE_OVERHEAD_MS = 0;

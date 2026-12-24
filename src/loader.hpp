@@ -72,7 +72,7 @@ namespace Sift {
             loaded = true;
         }
 
-        void cleanup() noexcept {
+        void cleanUp() noexcept {
             if (loadedData != nullptr) {
                 Utils::alignedFree(loadedData);
                 loadedData = nullptr;

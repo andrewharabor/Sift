@@ -20,7 +20,7 @@ namespace Sift {
         UInt64 nodes = std::numeric_limits<UInt64>::max();
         MS time = MS::max();
         bool infinite = false;
-        MoveList moves;
+        MoveList searchMoves;
 
         struct {
             Array<MS, 2> time = {MS(0), MS(0)};
@@ -39,7 +39,7 @@ namespace Sift {
 
         MS elapsed() const noexcept { return std::chrono::duration_cast<MS>(std::chrono::steady_clock::now() - startTime_); }
 
-        void limits(const SearchLimits& limits, Color color, USize moveCount) noexcept {
+        void update(const SearchLimits& limits, Color color) noexcept {
             if (limits.clock.enabled) {
                 const MS time = std::max(MS(1), limits.clock.time[color.index()] - limits.overhead);
                 const MS increment = limits.clock.increment[color.index()];
@@ -50,12 +50,12 @@ namespace Sift {
 
                 softBound_ = std::chrono::duration_cast<MS>(baseTime * Utils::div100(TIME_SOFT_BOUND_SCALE));
                 hardBound_ = std::chrono::duration_cast<MS>(time * Utils::div100(TIME_HARD_BOUND_SCALE));
-
-                if (moveCount == 1) {
-                    softBound_ = std::min(softBound_, ONE_MOVE_BOUND);
-                    hardBound_ = std::min(hardBound_, ONE_MOVE_BOUND);
-                }
             }
+        }
+
+        void stopEarly() noexcept {
+            softBound_ = std::min(softBound_, EARLY_STOP_BOUND);
+            hardBound_ = std::min(hardBound_, EARLY_STOP_BOUND);
         }
 
         void start() noexcept {
@@ -77,7 +77,8 @@ namespace Sift {
         bool stopHard(const SearchLimits& limits, UInt64 nodes, USize numThreads) noexcept {
             if (nodes * static_cast<UInt64>(numThreads) >= limits.nodes) { return true; }
 
-            if (++checkCount_ == CHECK_INTERVAL) {
+            checkCount_++;
+            if (checkCount_ == CHECK_INTERVAL) {
                 checkCount_ = 0;
                 if (elapsed() > limits.time) { return true; }
                 if (limits.clock.enabled && elapsed() > hardBound_) { return true; }
@@ -87,7 +88,7 @@ namespace Sift {
 
     private:
         static constexpr UInt32 CHECK_INTERVAL = 2048;
-        static constexpr MS ONE_MOVE_BOUND = MS(500);
+        static constexpr MS EARLY_STOP_BOUND = MS(500);
 
         TimePoint startTime_;
         MS softBound_;

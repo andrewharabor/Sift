@@ -181,9 +181,12 @@ namespace Sift {
             const Int32 score32 = static_cast<Int32>(score);
             if (Score::loss(score32)) {
                 if (Score::mated(score32) && Score::MATE + score > 100 - halfmoves) { return Score::LOSS + 1; }
+                if (Score::TB_WON + score32 > 100 - halfmoves) { return Score::LOSS + 1; }
+
                 return score32 + ply;
             } else if (Score::win(score32)) {
                 if (Score::mate(score32) && Score::MATE - score > 100 - halfmoves) { return Score::WIN - 1; }
+                if (Score::TB_WON - score32 > 100 - halfmoves) { return Score::WIN - 1; }
                 return score32 - ply;
             }
             return score32;

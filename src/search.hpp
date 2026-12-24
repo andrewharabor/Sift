@@ -1,19 +1,19 @@
 #pragma once
 
+#include <algorithm>
 #include <atomic>
 #include <cassert>
-#include <condition_variable>
 #include <functional>
+#include <memory>
 #include <mutex>
+#include <span>
 #include <thread>
-#include <tuple>
 #include <unordered_map>
 #include <utility>
 #include <vector>
 
 #include "eval.hpp"
 #include "history.hpp"
-#include "loader.hpp"
 #include "move-gen.hpp"
 #include "move-order.hpp"
 #include "move.hpp"
@@ -22,6 +22,8 @@
 #include "option.hpp"
 #include "position.hpp"
 #include "score.hpp"
+#include "tb.hpp"
+#include "thread.hpp"
 #include "time.hpp"
 #include "tt.hpp"
 #include "tunable.hpp"
@@ -31,226 +33,20 @@
 #include "wdl.hpp"
 
 namespace Sift {
-    struct SearchStackEntry {
-        MoveList pv;
-
-        Move excludedMove;
-
-        Move killerMove;
-
-        Int32 staticEval;
-        Int32 eval;
-
-        Int32 freduction;
-
-        Int32 movesTried;
-
-        Move ttMove;
-
-        Move move;
-        bool quiet;
-    };
-
-    struct MoveStackEntry {
-        MoveList list;
-
-        MoveList failLowQuiets;
-        MoveList failLowNoisies;
-    };
-
-    struct SearchInfo {
-        Int32 depth;
-        Int32 selDepth;
-
-        MS time;
-        UInt64 nodes;
-
-        USize hashfull;
-
-        Int32 score;
-        bool lowerBound;
-        bool upperBound;
-
-        USize pvIdx;
-
-        MoveList pv;
-    };
-
-    struct RootMove {
-        Move move = Move::NULL_MOVE;
-        MoveList pv;
-
-        Int32 score = Score::NONE;
-        Int32 prevScore = Score::NONE;
-        Int32 windowScore = Score::NONE;
-        Int32 averageScore = Score::NONE;
-        Int32 averageSquaredScore = Score::NONE;
-        Int32 displayScore = Score::NONE;
-        bool lowerBound = false;
-        bool upperBound = false;
-
-        Int32 selDepth = 0;
-        UInt64 nodes = 0;
-
-        constexpr RootMove(Move move) noexcept : move(move) {}
-    };
-
-    enum class ThreadFlag : UInt8 { IDLE, START, STOP };
-
-    struct SearchThread {
-        static constexpr USize MAX_PLY = static_cast<USize>(Score::MAX_PLY);
-
-        USize id;
-        std::thread thread;
-
-        std::mutex mutex;
-        std::condition_variable condition;
-        ThreadFlag flag;
-
-        Position position;
-        std::atomic_uint64_t nodes;
-
-        SearchLimits limits;
-
-        USize nmpMinPly;
-        Int32 depth;
-        Int32 selDepth;
-
-        Array<Int32, 2> optimism;
-
-        USize pvIdx;
-
-        std::vector<RootMove> rootMoves;
-
-        Array<SearchStackEntry, MAX_PLY + 5> stack;
-        Array<HistoryStackEntry, MAX_PLY + 5> histStack;
-        Array<MoveStackEntry, MAX_PLY + 5> moveStack;
-
-        History history;
-        SharedHistory* sharedHistory;
-
-        NNUE nnue;
-
-        SearchThread(USize id, std::thread&& thread) : id(id), thread(std::move(thread)), flag(ThreadFlag::START), history(), nnue() {
-            reset();
-            nnue.load(NetLoader::get(id));
-        }
-
-        SearchThread(const SearchThread&) = delete;
-        SearchThread& operator=(const SearchThread&) = delete;
-
-        void reset() noexcept {
-            nodes.store(0, std::memory_order_relaxed);
-
-            depth = 0;
-            selDepth = 0;
-            nmpMinPly = 0;
-
-            optimism = {0, 0};
-
-            pvIdx = 0;
-
-            for (USize i = 0; i <= MAX_PLY; i++) {
-                stack[i].pv.clear();
-                stack[i].excludedMove = Move::NULL_MOVE;
-                stack[i].killerMove = Move::NULL_MOVE;
-                stack[i].staticEval = Score::NONE;
-                stack[i].eval = Score::NONE;
-                stack[i].freduction = 0;
-                stack[i].movesTried = 0;
-                stack[i].ttMove = Move::NULL_MOVE;
-                stack[i].move = Move::NULL_MOVE;
-                stack[i].quiet = false;
-
-                histStack[i].move = Move::NULL_MOVE;
-                histStack[i].movedPiece = Piece::NONE;
-                histStack[i].capturedPiece = Piece::NONE;
-                histStack[i].threats = Bitboard();
-                histStack[i].pawnHash = 0;
-                histStack[i].contHistSubtable = nullptr;
-                histStack[i].contCorrHistSubtable = nullptr;
-
-                moveStack[i].list.clear();
-                moveStack[i].failLowQuiets.clear();
-                moveStack[i].failLowNoisies.clear();
-            }
-        }
-
-        constexpr bool main() const noexcept { return id == 0; }
-
-        void start() noexcept {
-            mutex.lock();
-            flag = ThreadFlag::START;
-            mutex.unlock();
-            condition.notify_one();
-        }
-
-        void wait() noexcept {
-            std::unique_lock<std::mutex> lock(mutex);
-            condition.wait(lock, [this] { return flag == ThreadFlag::IDLE; });
-        }
-
-        void join() noexcept {
-            mutex.lock();
-            flag = ThreadFlag::STOP;
-            mutex.unlock();
-            condition.notify_one();
-            thread.join();
-        }
-
-        void initMoves() {
-            rootMoves.clear();
-            MoveList moves;
-            if (limits.moves.empty()) {
-                MoveGen::legal(position, moves);
-            } else {
-                moves = limits.moves;
-            }
-
-            for (const Move move : moves) { rootMoves.push_back(RootMove(move)); }
-        }
-
-        void sortSearchedMoves() {
-            auto compare = [](const RootMove& move1, const RootMove& move2) {
-                if (move1.score == move2.score) { return move1.prevScore > move2.prevScore; }
-                return move1.score > move2.score;
-            };
-            std::stable_sort(rootMoves.begin(), rootMoves.begin() + static_cast<Int64>(pvIdx) + 1, compare);
-        }
-
-        void sortRemainingMoves() {
-            auto compare = [](const RootMove& move1, const RootMove& move2) {
-                if (move1.score == move2.score) { return move1.prevScore > move2.prevScore; }
-                return move1.score > move2.score;
-            };
-            std::stable_sort(rootMoves.begin() + static_cast<Int64>(pvIdx), rootMoves.end(), compare);
-        }
-
-        USize rootMoveIdx(Move move) {
-            auto compare = [move](const RootMove& rootMove) { return rootMove.move == move; };
-            auto it = std::find_if(rootMoves.begin() + static_cast<Int64>(pvIdx), rootMoves.end(), compare);
-            if (it != rootMoves.end()) { return static_cast<USize>(it - rootMoves.begin()); }
-            return rootMoves.size();
-        }
-
-        const RootMove& bestMove() const { return rootMoves[0]; }
-
-        UInt64 loadNodes() const noexcept { return nodes.load(std::memory_order_relaxed); }
-
-        void incNodes() noexcept { nodes.store(loadNodes() + 1, std::memory_order_relaxed); }
-    };
-
     class Search {
     public:
         using SearchInfoCallback = std::function<void(const SearchInfo&)>;
         using BestMoveCallback = std::function<void(Move)>;
         using CurrMoveCallback = std::function<void(Move, Int32, Int32)>;
 
-        static constexpr USize MAX_PLY = SearchThread::MAX_PLY;
+        static constexpr USize MAX_PLY = Thread::MAX_PLY;
 
         Search(SearchInfoCallback uciSearchInfo, BestMoveCallback uciBestMove, CurrMoveCallback uciCurrMove) :
             tt_(1),
             contempt_({0, 0}),
+            tbPieceLimit_(0),
+            tbProbeDepth_(0),
+            tbProbeWDL_(true),
             timeManager_(),
             uciSearchInfo_(std::move(uciSearchInfo)),
             uciBestMove_(std::move(uciBestMove)),
@@ -273,7 +69,7 @@ namespace Sift {
                 threads_.clear();
                 threads_.reserve(count);
                 for (USize i = 0; i < count; i++) {
-                    threads_.push_back(std::make_unique<SearchThread>(i, std::thread()));
+                    threads_.push_back(std::make_unique<Thread>(i, std::thread()));
                     auto& thread = threads_.back();
                     thread->thread = std::thread([this, &thread] { threadLoop(*thread); });
                     thread->wait();
@@ -291,7 +87,11 @@ namespace Sift {
             for (USize node = 0; node < NUMA::nodeCount(); node++) { sharedHistory_.getForNode(node)->reset(); }
         }
 
-        void run(const Position& position, const SearchLimits& limits) noexcept {
+        void run(Position& position, const SearchLimits& limits) noexcept {
+            setTimeUp(false);
+            timeManager_.update(limits, position.sideToMove());
+            timeManager_.start();
+
             for (auto& thread : threads_) { thread->wait(); }
 
             MoveList legalMoves;
@@ -301,6 +101,10 @@ namespace Sift {
                 return;
             }
 
+            rootMoves_.clear();
+            const MoveList& moves = (limits.searchMoves.empty()) ? legalMoves : limits.searchMoves;
+            for (const Move move : moves) { rootMoves_.push_back(RootMove(move)); }
+
             tt_.age();
 
             multiPV_ = static_cast<USize>(OPTIONS["MultiPV"].spinValue());
@@ -309,50 +113,49 @@ namespace Sift {
             contempt_[position.sideToMove().index()] = contemptVal;
             contempt_[(~position.sideToMove()).index()] = -contemptVal;
 
-            setTimeUp(false);
-            timeManager_.limits(limits, position.sideToMove(), legalMoves.size());
-            timeManager_.start();
+            tbPieceLimit_ = std::min(static_cast<USize>(OPTIONS["TBPieceLimit"].spinValue()), static_cast<USize>(TB_LARGEST));
+            tbProbeDepth_ = static_cast<Int32>(OPTIONS["TBProbeDepth"].spinValue());
+            tbProbeWDL_ = true;
+
+            bool rootTBHit = false;
+            if (TB::loaded() && position.occupied().count() <= tbPieceLimit_) {
+                const auto [result, dtz] = TB::probeDTZ(position, rootMoves_);
+
+                rootTBHit = (result != GameResult::NONE);
+
+                if (dtz || result != GameResult::WIN) { tbProbeWDL_ = false; }
+            }
+
+            if (multiPV_ == 1) {
+                Int32 rootMoveCount = 0;
+                for (const RootMove& rootMove : rootMoves_) {
+                    if (rootMove.tbRank < rootMoves_[0].tbRank) { break; }
+                    rootMoveCount++;
+                }
+                assert(rootMoveCount > 0);
+
+                if (rootMoveCount == 1 || rootMoves_[0].tbResult == GameResult::DRAW) { timeManager_.stopEarly(); }
+            }
 
             for (auto& thread : threads_) {
                 thread->reset();
+                if (thread->main() && rootTBHit) { thread->incTBHits(); }
                 thread->sharedHistory = sharedHistory_.get(thread->id);
                 thread->position = position;
                 thread->nnue.set(position);
                 thread->limits = limits;
-                thread->initMoves();
+                thread->initRootMoves(rootMoves_);
                 thread->start();
             }
         }
 
-        UInt64 bench(const Position& position, const SearchLimits& limits) noexcept {
+        UInt64 bench(Position& position, const SearchLimits& limits) noexcept {
             printInfo_ = false;
 
-            for (auto& thread : threads_) { thread->wait(); }
-
-            MoveList legalMoves;
-            MoveGen::legal(position, legalMoves);
-
-            tt_.age();
-
-            multiPV_ = static_cast<USize>(OPTIONS["MultiPV"].spinValue());
-
-            const Int32 contemptVal = WDL::unnormalize(static_cast<Int32>(OPTIONS["Contempt"].spinValue()), position.materialScore());
-            contempt_[position.sideToMove().index()] = contemptVal;
-            contempt_[(~position.sideToMove()).index()] = -contemptVal;
-
-            setTimeUp(false);
-            timeManager_.limits(limits, position.sideToMove(), legalMoves.size());
-            timeManager_.start();
+            run(position, limits);
 
             UInt64 nodes = 0;
             for (auto& thread : threads_) {
-                thread->reset();
-                thread->sharedHistory = sharedHistory_.get(thread->id);
-                thread->position = position;
-                thread->nnue.set(position);
-                thread->limits = limits;
-                thread->initMoves();
-                thread->start();
                 thread->wait();
                 nodes += thread->loadNodes();
             }
@@ -383,7 +186,7 @@ namespace Sift {
     private:
         static constexpr MS CURR_MOVE_DELAY_INTERVAL = MS(2500);
 
-        std::vector<std::unique_ptr<SearchThread>> threads_;
+        std::vector<std::unique_ptr<Thread>> threads_;
 
         TT tt_;
         NUMAUniqueAllocation<SharedHistory> sharedHistory_;
@@ -392,8 +195,14 @@ namespace Sift {
 
         Array<Int32, 2> contempt_;
 
+        USize tbPieceLimit_;
+        Int32 tbProbeDepth_;
+        bool tbProbeWDL_;
+
         TimeManager timeManager_;
         std::atomic_bool timeUp_;
+
+        std::vector<RootMove> rootMoves_;
 
         SearchInfoCallback uciSearchInfo_;
         BestMoveCallback uciBestMove_;
@@ -405,7 +214,7 @@ namespace Sift {
             for (auto& thread : threads_) { thread->join(); }
         }
 
-        void threadLoop(SearchThread& thread) noexcept {
+        void threadLoop(Thread& thread) noexcept {
             NUMA::bindThread(thread.id);
 
             while (true) {
@@ -427,15 +236,26 @@ namespace Sift {
             }
         }
 
-        void searchRoot(SearchThread& thread) noexcept {
+        void searchRoot(Thread& thread) noexcept {
             const Int32 maxDepth = std::min(thread.limits.depth, static_cast<Int32>(MAX_PLY - 1));
             for (Int32 depth = 1; depth <= maxDepth; depth++) {
                 thread.depth = depth;
-                thread.selDepth = 0;
 
                 for (RootMove& rootMove : thread.rootMoves) { rootMove.prevScore = rootMove.score; }
 
+                thread.pvStart = 0;
+                thread.pvEnd = 0;
+
                 for (thread.pvIdx = 0; thread.pvIdx < std::min(multiPV_, thread.rootMoves.size()); thread.pvIdx++) {
+                    if (thread.pvIdx == thread.pvEnd) {
+                        thread.pvStart = thread.pvIdx;
+                        for (thread.pvEnd = thread.pvIdx + 1; thread.pvEnd < thread.rootMoves.size(); thread.pvEnd++) {
+                            if (thread.rootMoves[thread.pvEnd].tbRank < thread.rootMoves[thread.pvIdx].tbRank) { break; }
+                        }
+                    }
+
+                    thread.selDepth = 0;
+
                     const RootMove& rootMove = thread.rootMoves[thread.pvIdx];
 
                     Int32 alpha = Score::MIN;
@@ -511,7 +331,7 @@ namespace Sift {
                 }
 
                 if (printInfo_) {
-                    const SearchThread& bestThread = selectThread();
+                    const Thread& bestThread = selectThread();
 
                     if (!bestThread.main()) { printSearchInfo(bestThread, 0, bestThread.depth); }
 
@@ -521,7 +341,7 @@ namespace Sift {
         }
 
         template<bool PV_NODE, bool ROOT_NODE>
-        Int32 search(SearchThread& thread, Int32 fdepth, Int32 alpha, Int32 beta, USize ply, USize moveStackIdx, bool cutNode) noexcept {
+        Int32 search(Thread& thread, Int32 fdepth, Int32 alpha, Int32 beta, USize ply, USize moveStackIdx, bool cutNode) noexcept {
             static_assert(PV_NODE || !ROOT_NODE);
             assert(alpha < beta);
             assert(!(PV_NODE && cutNode));
@@ -615,6 +435,49 @@ namespace Sift {
 
             curr.ttMove = ttMove;
             curr.movesTried = 0;
+
+            const USize pieceCount = position.occupied().count();
+
+            Int32 tbMinScore = Score::MIN;
+            Int32 tbMaxScore = Score::MAX;
+
+            if constexpr (!ROOT_NODE) {
+                if (TB::loaded() && tbProbeWDL_ && pieceCount <= tbPieceLimit_ &&
+                    (pieceCount < tbPieceLimit_ || fdepth / FDEPTH_SCALE >= tbProbeDepth_) && !excluded && position.halfmoves() == 0 &&
+                    position.castlingRights().empty()) {
+                    const GameResult result = TB::probeWDL(position);
+
+                    if (result != GameResult::NONE) {
+                        thread.incTBHits();
+
+                        Int32 score = drawScore;
+                        TTBound bound = TTBound::EXACT;
+
+                        if (result == GameResult::WIN) {
+                            score = Score::TB_WON - static_cast<Int32>(ply);
+                            bound = TTBound::LOWER;
+                        } else if (result == GameResult::LOSS) {
+                            score = Score::TB_LOST + static_cast<Int32>(ply);
+                            bound = TTBound::UPPER;
+                        }
+
+                        if (bound == TTBound::EXACT || (bound == TTBound::UPPER && score <= alpha) ||
+                            (bound == TTBound::LOWER && score >= beta)) {
+                            tt_.store(position.hash(), static_cast<Int32>(ply), score, Score::NONE, Move::NULL_MOVE, fdepth, ttPV, bound);
+                            return score;
+                        }
+
+                        if constexpr (PV_NODE) {
+                            if (bound == TTBound::UPPER) {
+                                tbMaxScore = score;
+                            } else {
+                                if (score > alpha) { alpha = score; }
+                                tbMinScore = score;
+                            }
+                        }
+                    }
+                }
+            }
 
             if (fdepth >= IIR_MIN_FDEPTH && !excluded && (PV_NODE || cutNode) &&
                 (!ttHit || (ttEntry.move != Move::NULL_MOVE && ttEntry.fdepth + IIR_TT_FDEPTH_OFFSET < fdepth))) {
@@ -1218,6 +1081,8 @@ namespace Sift {
                 bestScore = (bestScore * fdepth + beta * FDEPTH_SCALE) / (fdepth + FDEPTH_SCALE);
             }
 
+            bestScore = std::clamp(bestScore, tbMinScore, tbMaxScore);
+
             if (!excluded) {
                 if (!inCheck && (bestMove == Move::NULL_MOVE || position.quiet(bestMove)) &&
                     (bound == TTBound::EXACT || (bound == TTBound::LOWER && bestScore > curr.staticEval) ||
@@ -1234,7 +1099,7 @@ namespace Sift {
         }
 
         template<bool PV_NODE>
-        Int32 qsearch(SearchThread& thread, Int32 alpha, Int32 beta, USize ply, USize moveStackIdx) noexcept {
+        Int32 qsearch(Thread& thread, Int32 alpha, Int32 beta, USize ply, USize moveStackIdx) noexcept {
             Position& position = thread.position;
             std::span<const HistoryStackEntry> histStack = thread.histStack;
             History& history = thread.history;
@@ -1394,7 +1259,7 @@ namespace Sift {
             return bestScore;
         }
 
-        const SearchThread& selectThread() const noexcept {
+        const Thread& selectThread() const noexcept {
             if (threads_.size() == 1) { return *threads_[0]; }
 
             Int32 lowestRootScore = Score::MAX;
@@ -1403,13 +1268,13 @@ namespace Sift {
                 if (score != Score::NONE && score < lowestRootScore) { lowestRootScore = score; }
             }
 
-            const auto threadWeight = [&](const SearchThread& thread) {
+            const auto threadWeight = [&](const Thread& thread) {
                 return (thread.bestMove().score - lowestRootScore + THREAD_WEIGHT_SCORE_OFFSET) * thread.depth;
             };
 
             std::unordered_map<UInt16, Int32> moveVotes = {};
 
-            const auto bestMoveVotes = [&](const SearchThread& thread) -> Int32& { return moveVotes[thread.bestMove().move.internal()]; };
+            const auto bestMoveVotes = [&](const Thread& thread) -> Int32& { return moveVotes[thread.bestMove().move.internal()]; };
 
             for (const auto& thread : threads_) {
                 if (thread->bestMove().score != Score::NONE) { bestMoveVotes(*thread) += threadWeight(*thread); }
@@ -1419,7 +1284,7 @@ namespace Sift {
             Int32 bestScore = bestThread->bestMove().score;
             Int32 bestVotes = bestMoveVotes(*bestThread);
 
-            const auto updateBestThread = [&](const SearchThread* thread) {
+            const auto updateBestThread = [&](const Thread* thread) {
                 bestThread = thread;
                 bestScore = thread->bestMove().score;
                 bestVotes = bestMoveVotes(*thread);
@@ -1467,7 +1332,7 @@ namespace Sift {
             return *bestThread;
         }
 
-        bool positionDraw(SearchThread& thread, USize ply) const noexcept {
+        bool positionDraw(Thread& thread, USize ply) const noexcept {
             bool noMoves = false;
             if (thread.position.halfmoves() >= 100) {
                 MoveList moves;
@@ -1477,7 +1342,7 @@ namespace Sift {
             return thread.position.draw(ply, noMoves);
         }
 
-        void makeMove(SearchThread& thread, Move move, USize ply) noexcept {
+        void makeMove(Thread& thread, Move move, USize ply) noexcept {
             assert(move != Move::NULL_MOVE);
 
             SearchStackEntry& curr = thread.stack[ply];
@@ -1498,7 +1363,7 @@ namespace Sift {
             thread.incNodes();
         }
 
-        void unmakeMove(SearchThread& thread, USize ply) noexcept {
+        void unmakeMove(Thread& thread, USize ply) noexcept {
             thread.position.unmakeMove();
             thread.nnue.unmakeMove();
 
@@ -1516,7 +1381,7 @@ namespace Sift {
             currHist.contCorrHistSubtable = nullptr;
         }
 
-        void makeNullMove(SearchThread& thread, USize ply) noexcept {
+        void makeNullMove(Thread& thread, USize ply) noexcept {
             SearchStackEntry& curr = thread.stack[ply];
             curr.move = Move::NULL_MOVE;
             curr.quiet = false;
@@ -1533,7 +1398,7 @@ namespace Sift {
             thread.position.makeNullMove();
         }
 
-        void unmakeNullMove(SearchThread& thread, USize ply) noexcept {
+        void unmakeNullMove(Thread& thread, USize ply) noexcept {
             thread.position.unmakeMove();
 
             SearchStackEntry& curr = thread.stack[ply];
@@ -1550,17 +1415,38 @@ namespace Sift {
             currHist.contCorrHistSubtable = nullptr;
         }
 
-        void printSearchInfo(const SearchThread& thread, USize pvIdx, Int32 depth) const noexcept {
+        void printSearchInfo(const Thread& thread, USize pvIdx, Int32 depth) const noexcept {
+            const RootMove& rootMove = thread.rootMoves[pvIdx];
+
             SearchInfo info;
             info.depth = depth;
-            info.selDepth = thread.rootMoves[pvIdx].selDepth;
+            info.selDepth = rootMove.selDepth;
             info.time = timeManager_.elapsed();
+
             info.nodes = 0;
-            for (auto& searchThread : threads_) { info.nodes += searchThread->loadNodes(); }
+            info.tbHits = 0;
+            for (auto& searchThread : threads_) {
+                info.nodes += searchThread->loadNodes();
+                info.tbHits += searchThread->loadTBHits();
+            }
             info.hashfull = tt_.hashfull();
-            info.score = thread.rootMoves[pvIdx].displayScore;
-            info.lowerBound = thread.rootMoves[pvIdx].lowerBound;
-            info.upperBound = thread.rootMoves[pvIdx].upperBound;
+
+            info.score = rootMove.displayScore;
+            info.lowerBound = rootMove.lowerBound;
+            info.upperBound = rootMove.upperBound;
+
+            if (info.score == Score::NONE) {
+                info.score = rootMove.prevScore;
+                info.lowerBound = false;
+                info.upperBound = false;
+            }
+
+            if (info.score > rootMove.tbRangeMax || info.score < rootMove.tbRangeMin) {
+                info.score = std::clamp(info.score, rootMove.tbRangeMin, rootMove.tbRangeMax);
+                info.upperBound = false;
+                info.lowerBound = false;
+            }
+
             info.pvIdx = pvIdx;
             info.pv = thread.rootMoves[pvIdx].pv;
 

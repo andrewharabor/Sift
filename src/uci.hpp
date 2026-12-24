@@ -22,6 +22,7 @@
 #include "position.hpp"
 #include "search.hpp"
 #include "sparse.hpp"
+#include "tb.hpp"
 #include "time.hpp"
 #include "tunable.hpp"
 #include "types.hpp"
@@ -47,6 +48,21 @@ namespace Sift {
                 [](const Option&) {}));
             OPTIONS.add(Option("Contempt",
                 SpinOption(OptionList::DEFAULT_CONTEMPT, OptionList::DEFAULT_CONTEMPT, OptionList::MIN_CONTEMPT, OptionList::MAX_CONTEMPT),
+                [](const Option&) {}));
+            OPTIONS.add(Option("TBPath", StringOption(std::string(OptionList::DEFAULT_TB_PATH)), [](const Option& option) {
+                if (option.stringValue() == std::string(OptionList::DEFAULT_TB_PATH)) {
+                    TB::cleanUp();
+                    return;
+                }
+                TB::init(option.stringValue());
+            }));
+            OPTIONS.add(Option("TBPieceLimit",
+                SpinOption(OptionList::DEFAULT_TB_PIECE_LIMIT, OptionList::DEFAULT_TB_PIECE_LIMIT, OptionList::MIN_TB_PIECE_LIMIT,
+                    OptionList::MAX_TB_PIECE_LIMIT),
+                [](const Option&) {}));
+            OPTIONS.add(Option("TBProbeDepth",
+                SpinOption(OptionList::DEFAULT_TB_PROBE_DEPTH, OptionList::DEFAULT_TB_PROBE_DEPTH, OptionList::MIN_TB_PROBE_DEPTH,
+                    OptionList::MAX_TB_PROBE_DEPTH),
                 [](const Option&) {}));
             OPTIONS.add(Option("MoveOverhead",
                 SpinOption(OptionList::DEFAULT_MOVE_OVERHEAD_MS, OptionList::DEFAULT_MOVE_OVERHEAD_MS, OptionList::MIN_MOVE_OVERHEAD_MS,
@@ -320,7 +336,7 @@ namespace Sift {
                         auto compare = [&token](Move move) { return std::string(move) == token; };
                         USize index = legalMoves_.findIf(compare);
                         if (index >= legalMoves_.size()) { continue; }
-                        limits.moves.add(legalMoves_[index]);
+                        limits.searchMoves.add(legalMoves_[index]);
                     }
                 } else if (token == "infinite") {
                     limits.infinite = true;
@@ -375,6 +391,7 @@ namespace Sift {
             std::cout << " nodes " << info.nodes;
             std::cout << " nps " << (info.nodes * 1000ULL) / (static_cast<UInt64>(info.time.count()) + 1);
             std::cout << " hashfull " << info.hashfull;
+            std::cout << " tbhits " << info.tbHits;
 
             std::cout << " pv ";
             for (const Move move : info.pv) { std::cout << std::string(move) << " "; }

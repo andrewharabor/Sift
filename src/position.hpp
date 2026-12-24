@@ -3,6 +3,7 @@
 #include <bit>
 #include <string>
 #include <string_view>
+#include <unordered_set>
 #include <vector>
 
 #include "attacks.hpp"
@@ -1012,8 +1013,16 @@ namespace Sift {
                    (5 * pieces(PieceType::ROOK).count()) + (9 * pieces(PieceType::QUEEN).count());
         }
 
-        bool repetition3Fold(USize ply) const noexcept {
-            return state().repetitions > 1 || (state().repetitions == 1 && static_cast<USize>(state().repetitionPly) < ply);
+        bool hasRepeated() const {
+            std::unordered_set<UInt64> seen;
+            seen.reserve(states_.size());
+
+            for (USize i = 0; i < states_.size(); i++) {
+                const UInt64 hash = states_[i].hash;
+                if (seen.contains(hash)) { return true; }
+                seen.insert(hash);
+            }
+            return false;
         }
 
         bool upcomingRepetition(USize ply) const noexcept {
@@ -1039,6 +1048,10 @@ namespace Sift {
                 }
             }
             return false;
+        }
+
+        bool repetition3Fold(USize ply) const noexcept {
+            return state().repetitions > 1 || (state().repetitions == 1 && static_cast<USize>(state().repetitionPly) < ply);
         }
 
         constexpr bool halfMoveDraw(bool noMoves) const noexcept { return state().halfmoves >= 100 && !(inCheck() && noMoves); }

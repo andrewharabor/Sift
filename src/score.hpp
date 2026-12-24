@@ -15,6 +15,9 @@ namespace Sift {
         static constexpr Int32 MATE_IN_MAX = MATE - MAX_PLY;
         static constexpr Int32 MATED_IN_MAX = -MATE_IN_MAX;
 
+        static constexpr Int32 TB_WON = 30000;
+        static constexpr Int32 TB_LOST = -TB_WON;
+
         static constexpr Int32 WIN = 25000;
         static constexpr Int32 LOSS = -WIN;
 
