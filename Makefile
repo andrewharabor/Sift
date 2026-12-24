@@ -206,7 +206,11 @@ $(BUILD_DIR)/src/main.o: $(PERMED_NETWORK_FILE)
 $(BUILD_DIR)/src/pyrrhic/tbprobe.o: CXX_FLAGS += -Wno-conversion
 
 $(BUILD_DIR)/%.o: %.cpp
+ifeq ($(DETECTED_OS),Windows)
+	if not exist "$(subst /,$(SEP),$(dir $@))" mkdir "$(subst /,$(SEP),$(dir $@))"
+else
 	$(MKDIR) "$(subst /,$(SEP),$(dir $@))"
+endif
 	$(CXX) $(CPP_FLAGS) $(CXX_FLAGS) -c $< -o $@
 
 .DEFAULT_GOAL := engine
