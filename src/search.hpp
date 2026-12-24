@@ -471,7 +471,7 @@ namespace Sift {
                             if (bound == TTBound::UPPER) {
                                 tbMaxScore = score;
                             } else {
-                                if (score > alpha) { alpha = score; }
+                                alpha = std::max(alpha, score);
                                 tbMinScore = score;
                             }
                         }

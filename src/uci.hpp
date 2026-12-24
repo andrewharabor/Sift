@@ -364,6 +364,10 @@ namespace Sift {
                 std::cout << "mate " << ((Score::MATE - info.score) + 1) / 2;
             } else if (Score::mated(info.score)) {
                 std::cout << "mate -" << (Score::MATE + info.score) / 2;
+            } else if (Score::tbWon(info.score)) {
+                std::cout << "cp " << (Score::TB_WON - ((Score::TB_WON - info.score + 1) / 2) * 10);
+            } else if (Score::tbLost(info.score)) {
+                std::cout << "cp -" << (Score::TB_WON - ((Score::TB_WON + info.score) / 2) * 10);
             } else if (Score::draw(info.score)) {
                 std::cout << "cp 0";
             } else {
@@ -376,9 +380,9 @@ namespace Sift {
             if (OPTIONS["ShowWDL"].checkValue()) {
                 std::cout << " wdl ";
 
-                if (Score::mate(info.score)) {
+                if (Score::win(info.score)) {
                     std::cout << "1000 0 0";
-                } else if (Score::mated(info.score)) {
+                } else if (Score::loss(info.score)) {
                     std::cout << "0 0 1000";
                 } else {
                     const auto [win, loss] = WDL::model(info.score, material);

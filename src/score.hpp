@@ -17,6 +17,8 @@ namespace Sift {
 
         static constexpr Int32 TB_WON = 30000;
         static constexpr Int32 TB_LOST = -TB_WON;
+        static constexpr Int32 TB_WON_IN_MAX = TB_WON - MAX_PLY;
+        static constexpr Int32 TB_LOST_IN_MAX = TB_LOST + MAX_PLY;
 
         static constexpr Int32 WIN = 25000;
         static constexpr Int32 LOSS = -WIN;
@@ -33,6 +35,14 @@ namespace Sift {
         static constexpr Int32 mateIn(Int32 ply) noexcept { return MATE - ply; }
 
         static constexpr Int32 matedIn(Int32 ply) noexcept { return MATED + ply; }
+
+        static constexpr bool tbWon(Int32 score) noexcept { return score >= TB_WON_IN_MAX; }
+
+        static constexpr bool tbLost(Int32 score) noexcept { return score <= TB_LOST_IN_MAX; }
+
+        static constexpr Int32 tbWonIn(Int32 ply) noexcept { return TB_WON - ply; }
+
+        static constexpr Int32 tbLostIn(Int32 ply) noexcept { return TB_LOST + ply; }
 
         static constexpr bool win(Int32 score) noexcept { return score >= WIN; }
 
