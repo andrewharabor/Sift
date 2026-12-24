@@ -522,7 +522,8 @@ namespace Sift {
 
     TUNABLE(QSEARCH_FAIL_FIRM_FACTOR, 512, 0, 1024);
 
-    TUNABLE(QSEARCH_NOISY_BONUS, 100, 0, 512);
+    TUNABLE(QSEARCH_CAPTURE_BONUS, 100, 0, 512);
+    TUNABLE(QSEARCH_CAPTURE_PENALTY, 100, 0, 512);
 
     inline void TunableList::init() noexcept {
         SEE::init();

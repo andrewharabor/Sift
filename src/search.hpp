@@ -1313,6 +1313,8 @@ namespace Sift {
 
             const Int32 futility = (inCheck) ? Score::MIN : curr.eval + QSEARCH_FP_MARGIN;
 
+            moves.failLowNoisies.clear();
+
             Move bestMove = Move::NULL_MOVE;
             Int32 bestScore = (inCheck) ? Score::MIN : curr.eval;
             TTBound bound = TTBound::UPPER;
@@ -1323,6 +1325,8 @@ namespace Sift {
             MoveOrder moveOrder = MoveOrder::qsearch(moves.list, position, history, histStack, ttMove, ply, forceEvasions);
             Move move;
             while ((move = moveOrder.next()) != Move::NULL_MOVE) {
+                const bool capture = position.capture(move);
+
                 if (!Score::loss(bestScore)) {
                     if (movesTried >= QSEARCH_MAX_MOVES && !position.directCheck(move)) { break; }
 
@@ -1365,12 +1369,20 @@ namespace Sift {
                     bound = TTBound::LOWER;
                     break;
                 }
+
+                if (move != bestMove && capture) { moves.failLowNoisies.add(move); }
             }
 
             if (inCheck && movesTried == 0) { return Score::matedIn(static_cast<Int32>(ply)); }
 
-            if (bestMove != Move::NULL_MOVE && bestScore >= beta && position.noisy(bestMove)) {
-                history.updateNoisyHists(position, bestMove, QSEARCH_NOISY_BONUS);
+            if (bestMove != Move::NULL_MOVE) {
+                if (bestScore >= beta && position.capture(bestMove)) {
+                    history.updateNoisyHists(position, bestMove, QSEARCH_CAPTURE_BONUS);
+                }
+
+                for (const Move captureMove : moves.failLowNoisies) {
+                    history.updateNoisyHists(position, captureMove, -QSEARCH_CAPTURE_PENALTY);
+                }
             }
 
             if (bestScore >= beta && !Score::decisive(bestScore) && !Score::decisive(beta)) {
