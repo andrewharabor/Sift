@@ -14,6 +14,7 @@
 
 #include "eval.hpp"
 #include "history.hpp"
+#include "limits.hpp"
 #include "move-gen.hpp"
 #include "move-order.hpp"
 #include "move.hpp"
@@ -24,7 +25,6 @@
 #include "score.hpp"
 #include "tb.hpp"
 #include "thread.hpp"
-#include "time.hpp"
 #include "tt.hpp"
 #include "tunable.hpp"
 #include "types.hpp"
@@ -87,7 +87,7 @@ namespace Sift {
             for (USize node = 0; node < NUMA::nodeCount(); node++) { sharedHistory_.getForNode(node)->reset(); }
         }
 
-        void run(Position& position, const SearchLimits& limits) noexcept {
+        void run(Position& position, const Limits& limits) noexcept {
             setStop(false);
             timeManager_.update(limits, position.sideToMove());
             timeManager_.start();
@@ -104,6 +104,7 @@ namespace Sift {
             if (legalMoves.empty() || position.draw(0, legalMoves.empty())) {
                 for (auto& thread : threads_) {
                     thread->reset();
+                    thread->position = position;
                     thread->limits = limits;
                     thread->initRootMoves(rootMoves_);
                     thread->start();
@@ -155,7 +156,7 @@ namespace Sift {
             }
         }
 
-        UInt64 bench(Position& position, const SearchLimits& limits) noexcept {
+        UInt64 bench(Position& position, const Limits& limits) noexcept {
             printInfo_ = false;
 
             run(position, limits);
@@ -243,8 +244,10 @@ namespace Sift {
         }
 
         void searchRoot(Thread& thread) noexcept {
-            if (thread.rootMoves.empty()) {
+            if (thread.rootMoves.empty() || thread.position.draw(0, thread.rootMoves.empty())) {
                 if (thread.main()) {
+                    if (printInfo_) { printNoMoveSearchInfo(thread); }
+
                     if (thread.limits.infinite) {
                         while (!shouldStop()) { std::this_thread::yield(); }
                     }
@@ -1473,6 +1476,27 @@ namespace Sift {
 
             info.pvIdx = pvIdx;
             info.pv = thread.rootMoves[pvIdx].pv;
+
+            uciSearchInfo_(info);
+        }
+
+        void printNoMoveSearchInfo(const Thread& thread) const noexcept {
+            SearchInfo info;
+            info.depth = 0;
+            info.selDepth = 0;
+            info.time = timeManager_.elapsed();
+            info.nodes = 0;
+            info.tbHits = 0;
+            info.hashfull = 0;
+
+            info.score = 0;
+            if (thread.position.inCheck()) { info.score = Score::MATED; }
+
+            info.lowerBound = false;
+            info.upperBound = false;
+
+            info.pvIdx = 0;
+            info.pv = {};
 
             uciSearchInfo_(info);
         }

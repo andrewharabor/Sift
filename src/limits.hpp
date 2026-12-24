@@ -15,11 +15,14 @@ namespace Sift {
     using TimePoint = std::chrono::steady_clock::time_point;
     using MS = std::chrono::milliseconds;
 
-    struct SearchLimits {
+    struct Limits {
         Int32 depth = std::numeric_limits<Int32>::max();
         UInt64 nodes = std::numeric_limits<UInt64>::max();
-        MS time = MS::max();
+        MS moveTime = MS::max();
+        Int32 mate = 0;
+
         bool infinite = false;
+
         MoveList searchMoves;
 
         struct {
@@ -39,7 +42,7 @@ namespace Sift {
 
         MS elapsed() const noexcept { return std::chrono::duration_cast<MS>(std::chrono::steady_clock::now() - startTime_); }
 
-        void update(const SearchLimits& limits, Color color) noexcept {
+        void update(const Limits& limits, Color color) noexcept {
             if (limits.clock.enabled) {
                 const MS time = std::max(MS(1), limits.clock.time[color.index()] - limits.overhead);
                 const MS increment = limits.clock.increment[color.index()];
@@ -65,7 +68,7 @@ namespace Sift {
             prevBestMove_ = Move::NULL_MOVE;
         }
 
-        bool stopSoft(const SearchLimits& limits, Int32 depth, Move bestMove, Int32 score, UInt64 bestMoveNodes, UInt64 nodes) noexcept {
+        bool stopSoft(const Limits& limits, Int32 depth, Move bestMove, Int32 score, UInt64 bestMoveNodes, UInt64 nodes) noexcept {
             if (limits.infinite) { return false; }
 
             if (limits.clock.enabled &&
@@ -73,10 +76,14 @@ namespace Sift {
                 return true;
             }
 
+            if (limits.mate > 0 && (Score::mate(score) || Score::mated(score)) && Score::MATE - std::abs(score) <= 2 * limits.mate) {
+                return true;
+            }
+
             return false;
         }
 
-        bool stopHard(const SearchLimits& limits, UInt64 nodes, USize numThreads) noexcept {
+        bool stopHard(const Limits& limits, UInt64 nodes, USize numThreads) noexcept {
             if (limits.infinite) { return false; }
 
             if (nodes * static_cast<UInt64>(numThreads) >= limits.nodes) { return true; }
@@ -84,7 +91,7 @@ namespace Sift {
             checkCount_++;
             if (checkCount_ == CHECK_INTERVAL) {
                 checkCount_ = 0;
-                if (elapsed() > limits.time) { return true; }
+                if (elapsed() > limits.moveTime) { return true; }
                 if (limits.clock.enabled && elapsed() > hardBound_) { return true; }
             }
             return false;

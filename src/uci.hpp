@@ -13,6 +13,7 @@
 #include "bench.hpp"
 #include "color.hpp"
 #include "eval.hpp"
+#include "limits.hpp"
 #include "loader.hpp"
 #include "move-gen.hpp"
 #include "move.hpp"
@@ -23,7 +24,6 @@
 #include "search.hpp"
 #include "sparse.hpp"
 #include "tb.hpp"
-#include "time.hpp"
 #include "tunable.hpp"
 #include "types.hpp"
 #include "wdl.hpp"
@@ -289,11 +289,18 @@ namespace Sift {
 
         void go(std::istringstream& stream) {
             std::string token;
-            SearchLimits limits = SearchLimits();
+            Limits limits = Limits();
             limits.overhead = MS(OPTIONS["MoveOverhead"].spinValue());
 
             while (stream >> token) {
-                if (token == "wtime") {
+                if (token == "searchmoves") {
+                    genLegalMoves();
+                    while (stream >> token) {
+                        auto compare = [&token](Move move) { return std::string(move) == token; };
+                        USize index = legalMoves_.findIf(compare);
+                        if (index < legalMoves_.size()) { limits.searchMoves.add(legalMoves_[index]); }
+                    }
+                } else if (token == "wtime") {
                     Int32 whiteTime;
                     stream >> whiteTime;
                     limits.clock.time[static_cast<USize>(Color::WHITE)] = MS(whiteTime);
@@ -314,32 +321,31 @@ namespace Sift {
                     limits.clock.increment[static_cast<USize>(Color::BLACK)] = MS(blackIncrement);
                     limits.clock.enabled = true;
                 } else if (token == "movestogo") {
-                    Int32 movesToGo;
-                    stream >> movesToGo;
-                    limits.clock.movesToGo = movesToGo;
+                    stream >> limits.clock.movesToGo;
                     limits.clock.enabled = true;
                 } else if (token == "depth") {
-                    Int32 depth;
-                    stream >> depth;
-                    limits.depth = depth;
+                    stream >> limits.depth;
                 } else if (token == "nodes") {
-                    UInt64 nodes;
-                    stream >> nodes;
-                    limits.nodes = nodes;
+                    stream >> limits.nodes;
+                } else if (token == "mate") {
+                    stream >> limits.mate;
                 } else if (token == "movetime") {
                     Int32 moveTime;
                     stream >> moveTime;
-                    limits.time = MS(moveTime);
-                } else if (token == "searchmoves") {
+                    limits.moveTime = MS(moveTime);
+                } else if (token == "infinite") {
+                    limits.infinite = true;
+                } else if (token == "excludemoves") {
                     genLegalMoves();
+                    MoveList excludeMoves;
                     while (stream >> token) {
                         auto compare = [&token](Move move) { return std::string(move) == token; };
                         USize index = legalMoves_.findIf(compare);
-                        if (index >= legalMoves_.size()) { continue; }
-                        limits.searchMoves.add(legalMoves_[index]);
+                        if (index < legalMoves_.size()) { excludeMoves.add(legalMoves_[index]); }
                     }
-                } else if (token == "infinite") {
-                    limits.infinite = true;
+                    for (const Move& legalMove : legalMoves_) {
+                        if (excludeMoves.find(legalMove) >= excludeMoves.size()) { limits.searchMoves.add(legalMove); }
+                    }
                 }
             }
 
@@ -363,11 +369,11 @@ namespace Sift {
             if (Score::mate(info.score)) {
                 std::cout << "mate " << ((Score::MATE - info.score) + 1) / 2;
             } else if (Score::mated(info.score)) {
-                std::cout << "mate -" << (Score::MATE + info.score) / 2;
+                std::cout << "mate " << -((Score::MATE + info.score) / 2);
             } else if (Score::tbWon(info.score)) {
                 std::cout << "cp " << (Score::TB_WON - ((Score::TB_WON - info.score + 1) / 2) * 10);
             } else if (Score::tbLost(info.score)) {
-                std::cout << "cp -" << (Score::TB_WON - ((Score::TB_WON + info.score) / 2) * 10);
+                std::cout << "cp " << -(Score::TB_WON - ((Score::TB_WON + info.score) / 2) * 10);
             } else if (Score::draw(info.score)) {
                 std::cout << "cp 0";
             } else {
@@ -384,6 +390,8 @@ namespace Sift {
                     std::cout << "1000 0 0";
                 } else if (Score::loss(info.score)) {
                     std::cout << "0 0 1000";
+                } else if (info.score == 0 && info.nodes == 0) {
+                    std::cout << "0 1000 0";
                 } else {
                     const auto [win, loss] = WDL::model(info.score, material);
                     const Int32 draw = 1000 - win - loss;
@@ -461,7 +469,7 @@ namespace Sift {
             for (USize i = 0; i < Bench::TEST_COUNT; i++) {
                 Position position = Position(Bench::TEST_CASES[i]);
 
-                SearchLimits limits = SearchLimits();
+                Limits limits = Limits();
                 limits.depth = depth;
 
                 search_.newGame();

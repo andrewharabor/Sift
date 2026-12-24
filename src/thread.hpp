@@ -9,13 +9,13 @@
 #include <vector>
 
 #include "history.hpp"
+#include "limits.hpp"
 #include "loader.hpp"
 #include "move-gen.hpp"
 #include "move.hpp"
 #include "nnue.hpp"
 #include "position.hpp"
 #include "score.hpp"
-#include "time.hpp"
 #include "types.hpp"
 
 namespace Sift {
@@ -127,7 +127,7 @@ namespace Sift {
         std::atomic_uint64_t nodes;
         std::atomic_uint64_t tbHits;
 
-        SearchLimits limits;
+        Limits limits;
 
         USize nmpMinPly;
         Int32 depth;

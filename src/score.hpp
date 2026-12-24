@@ -28,29 +28,29 @@ namespace Sift {
 
         static constexpr bool valid(Int32 score) noexcept { return score >= MIN && score <= MAX; }
 
-        static constexpr bool mate(Int32 score) noexcept { return score >= MATE_IN_MAX; }
+        static constexpr bool mate(Int32 score) noexcept { return score != Score::NONE && score >= MATE_IN_MAX; }
 
-        static constexpr bool mated(Int32 score) noexcept { return score <= MATED_IN_MAX; }
+        static constexpr bool mated(Int32 score) noexcept { return score != Score::NONE && score <= MATED_IN_MAX; }
 
         static constexpr Int32 mateIn(Int32 ply) noexcept { return MATE - ply; }
 
         static constexpr Int32 matedIn(Int32 ply) noexcept { return MATED + ply; }
 
-        static constexpr bool tbWon(Int32 score) noexcept { return score >= TB_WON_IN_MAX; }
+        static constexpr bool tbWon(Int32 score) noexcept { return score != Score::NONE && score >= TB_WON_IN_MAX; }
 
-        static constexpr bool tbLost(Int32 score) noexcept { return score <= TB_LOST_IN_MAX; }
+        static constexpr bool tbLost(Int32 score) noexcept { return score != Score::NONE && score <= TB_LOST_IN_MAX; }
 
         static constexpr Int32 tbWonIn(Int32 ply) noexcept { return TB_WON - ply; }
 
         static constexpr Int32 tbLostIn(Int32 ply) noexcept { return TB_LOST + ply; }
 
-        static constexpr bool win(Int32 score) noexcept { return score >= WIN; }
+        static constexpr bool win(Int32 score) noexcept { return score != Score::NONE && score >= WIN; }
 
-        static constexpr bool loss(Int32 score) noexcept { return score <= LOSS; }
+        static constexpr bool loss(Int32 score) noexcept { return score != Score::NONE && score <= LOSS; }
 
-        static constexpr bool decisive(Int32 score) noexcept { return score >= WIN || score <= LOSS; }
+        static constexpr bool decisive(Int32 score) noexcept { return score != Score::NONE && (score >= WIN || score <= LOSS); }
 
-        static constexpr bool draw(Int32 score) noexcept { return score >= DRAW_MIN && score <= DRAW_MAX; }
+        static constexpr bool draw(Int32 score) noexcept { return score != Score::NONE && score >= DRAW_MIN && score <= DRAW_MAX; }
 
         static constexpr Int32 drawScore(UInt64 seed) noexcept { return 2 - static_cast<Int32>(seed % 4); }
     }
