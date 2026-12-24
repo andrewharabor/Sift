@@ -50,6 +50,7 @@ Sift is compliant with the [UCI protocol](https://gist.github.com/DOBRO/2592c6da
 - `position [fen <fenstring> | startpos] moves <move1> .... <movei>`
 - `go`
   - `searchmoves <move1> .... <movei>`
+  - `ponder`
   - `wtime <x>`
   - `btime <x>`
   - `winc <x>`
@@ -60,6 +61,7 @@ Sift is compliant with the [UCI protocol](https://gist.github.com/DOBRO/2592c6da
   - `mate <x>`
   - `movetime <x>`
   - `infinite`
+- `ponderhit`
 - `stop`
 - `quit`
 
@@ -84,6 +86,7 @@ Sift is compliant with the [UCI protocol](https://gist.github.com/DOBRO/2592c6da
 | `Hash`         | Spin     | 16          | [1, 33554432]          | Memory allocated to the internal transposition table (in MiB).                    |
 | `ClearHash`    | Button   | N/A         | N/A                    | Resets all internal state; equivalent to the `ucinewgame` command.                |
 | `Threads`      | Spin     | 1           | [1, 2048]              | Number of threads used to search.                                                 |
+| `Ponder`       | Check    | `false`     | `false`, `true`,       | Allow searches during the opponent's time to ponder the next move.                |
 | `MultiPV`      | Spin     | 1           | [1, 256]               | Number of lines to search at once.                                                |
 | `Contempt`     | Spin     | 0           | [-10000, 10000]        | Static offset applied to all evaluations; roughly equates to the value of a draw. |
 | `TBPath`       | String   | `<empty>`   | Any path, or `<empty>` | Path to Syzygy endgame tablebases to probe during search.                         |

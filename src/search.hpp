@@ -36,22 +36,24 @@ namespace Sift {
     class Search {
     public:
         using SearchInfoCallback = std::function<void(const SearchInfo&)>;
-        using BestMoveCallback = std::function<void(Move)>;
+        using BestMoveCallback = std::function<void(Move, Move)>;
         using CurrMoveCallback = std::function<void(Move, Int32, Int32)>;
 
         static constexpr USize MAX_PLY = Thread::MAX_PLY;
 
         Search(SearchInfoCallback uciSearchInfo, BestMoveCallback uciBestMove, CurrMoveCallback uciCurrMove) :
             tt_(1),
+            timeManager_(),
+            multiPV_(1),
             contempt_({0, 0}),
             tbPieceLimit_(0),
             tbProbeDepth_(0),
             tbProbeWDL_(true),
-            timeManager_(),
             uciSearchInfo_(std::move(uciSearchInfo)),
             uciBestMove_(std::move(uciBestMove)),
             uciCurrMove_(std::move(uciCurrMove)),
             printInfo_(true) {
+            setPonderHit(false);
             setStop(false);
             setThreads();
             resizeTT();
@@ -113,6 +115,8 @@ namespace Sift {
             }
 
             tt_.age();
+
+            setPonderHit(false);
 
             multiPV_ = static_cast<USize>(OPTIONS["MultiPV"].spinValue());
 
@@ -185,6 +189,8 @@ namespace Sift {
             for (auto& thread : threads_) { thread->wait(); }
         }
 
+        void ponderHit() noexcept { setPonderHit(true); }
+
         void resizeTT() noexcept {
             USize sizeMB = (OPTIONS.has("Hash")) ? static_cast<USize>(OPTIONS["Hash"].spinValue()) : OptionList::DEFAULT_HASH_MB;
             tt_.resize(sizeMB, threads_.size());
@@ -198,6 +204,10 @@ namespace Sift {
         TT tt_;
         NUMAUniqueAllocation<SharedHistory> sharedHistory_;
 
+        TimeManager timeManager_;
+        std::atomic_bool stop_;
+        std::atomic_bool ponderHit_;
+
         USize multiPV_;
 
         Array<Int32, 2> contempt_;
@@ -205,9 +215,6 @@ namespace Sift {
         USize tbPieceLimit_;
         Int32 tbProbeDepth_;
         bool tbProbeWDL_;
-
-        TimeManager timeManager_;
-        std::atomic_bool stop_;
 
         std::vector<RootMove> rootMoves_;
 
@@ -248,7 +255,7 @@ namespace Sift {
                 if (thread.main()) {
                     if (printInfo_) { printNoMoveSearchInfo(thread); }
 
-                    if (thread.limits.infinite) {
+                    if (thread.limits.infinite || (thread.limits.ponder && !gotPonderHit())) {
                         while (!shouldStop()) { std::this_thread::yield(); }
                     }
 
@@ -258,7 +265,7 @@ namespace Sift {
                         if (!otherThread->main()) { otherThread->wait(); }
                     }
 
-                    if (printInfo_) { uciBestMove_(Move::NULL_MOVE); }
+                    if (printInfo_) { uciBestMove_(Move::NULL_MOVE, Move::NULL_MOVE); }
                 }
 
                 return;
@@ -338,8 +345,9 @@ namespace Sift {
                     for (USize idx = 0; idx < std::min(multiPV_, thread.rootMoves.size()); idx++) { printSearchInfo(thread, idx, depth); }
                 }
 
-                if (thread.main() && timeManager_.stopSoft(thread.limits, depth, thread.bestMove().move, thread.bestMove().score,
-                                         thread.bestMove().nodes, thread.loadNodes())) {
+                if (thread.main() && (!thread.limits.ponder || gotPonderHit()) &&
+                    timeManager_.stopSoft(thread.limits, depth, thread.bestMove().move, thread.bestMove().score, thread.bestMove().nodes,
+                        thread.loadNodes())) {
                     setStop(true);
                 }
 
@@ -347,7 +355,7 @@ namespace Sift {
             }
 
             if (thread.main()) {
-                if (thread.limits.infinite) {
+                if (thread.limits.infinite || (thread.limits.ponder && !gotPonderHit())) {
                     while (!shouldStop()) { std::this_thread::yield(); }
                 }
 
@@ -362,7 +370,8 @@ namespace Sift {
 
                     if (!bestThread.main()) { printSearchInfo(bestThread, 0, bestThread.depth); }
 
-                    uciBestMove_(bestThread.bestMove().move);
+                    Move ponder = (bestThread.bestMove().pv.size() > 1 ? bestThread.bestMove().pv[1] : Move::NULL_MOVE);
+                    uciBestMove_(bestThread.bestMove().move, ponder);
                 }
             }
         }
@@ -382,7 +391,8 @@ namespace Sift {
 
             curr.pv.clear();
 
-            if (thread.main() && timeManager_.stopHard(thread.limits, thread.loadNodes(), threads_.size())) {
+            if (thread.main() && (!thread.limits.ponder || gotPonderHit()) &&
+                timeManager_.stopHard(thread.limits, thread.loadNodes(), threads_.size())) {
                 setStop(true);
                 return 0;
             }
@@ -1135,7 +1145,8 @@ namespace Sift {
 
             curr.pv.clear();
 
-            if (thread.main() && timeManager_.stopHard(thread.limits, thread.loadNodes(), threads_.size())) {
+            if (thread.main() && (!thread.limits.ponder || gotPonderHit()) &&
+                timeManager_.stopHard(thread.limits, thread.loadNodes(), threads_.size())) {
                 setStop(true);
                 return 0;
             }
@@ -1503,5 +1514,9 @@ namespace Sift {
         bool shouldStop() const noexcept { return stop_.load(std::memory_order_relaxed); }
 
         void setStop(bool value) noexcept { stop_.store(value, std::memory_order_relaxed); }
+
+        bool gotPonderHit() const noexcept { return ponderHit_.load(std::memory_order_relaxed); }
+
+        void setPonderHit(bool value) noexcept { ponderHit_.store(value, std::memory_order_relaxed); }
     };
 }

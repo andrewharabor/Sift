@@ -6,6 +6,7 @@
 
 #include "color.hpp"
 #include "move.hpp"
+#include "option.hpp"
 #include "score.hpp"
 #include "tunable.hpp"
 #include "types.hpp"
@@ -21,6 +22,7 @@ namespace Sift {
         MS moveTime = MS::max();
         Int32 mate = 0;
 
+        bool ponder = false;
         bool infinite = false;
 
         MoveList searchMoves;
@@ -144,6 +146,8 @@ namespace Sift {
                                      (std::abs(scoreChange) + Utils::div100(TIME_SCALE_SCORE_OFFSET)) * scoreScaleSignCoeff;
             scale *= std::clamp(1.0 - invScale, Utils::div100(TIME_SCALE_SCORE_MIN), Utils::div100(TIME_SCALE_SCORE_MAX));
             averageScore_ = Utils::interpolate<8>(averageScore_, score, 1);
+
+            if (OPTIONS["Ponder"].checkValue()) { scale *= Utils::div100(TIME_SCALE_PONDER); }
 
             scale = std::max(scale, Utils::div100(TIME_SCALE_MIN));
             return scale;

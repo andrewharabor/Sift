@@ -132,6 +132,8 @@ namespace Sift {
         static constexpr Int64 MIN_THREADS = 1;
         static constexpr Int64 MAX_THREADS = 2048;
 
+        static constexpr bool DEFAULT_PONDER = false;
+
         static constexpr Int64 DEFAULT_MULTI_PV = 1;
         static constexpr Int64 MIN_MULTI_PV = 1;
         static constexpr Int64 MAX_MULTI_PV = 256;

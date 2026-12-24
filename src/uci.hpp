@@ -34,7 +34,7 @@ namespace Sift {
         UCI() :
             position_(),
             legalMoves_(),
-            search_([this](const SearchInfo& info) { searchInfo(info); }, [this](Move move) { bestMove(move); },
+            search_([this](const SearchInfo& info) { searchInfo(info); }, [this](Move move, Move ponder) { bestMove(move, ponder); },
                 [this](Move move, Int32 moveNum, Int32 depth) { currMove(move, moveNum, depth); }) {
             OPTIONS.add(Option("Hash",
                 SpinOption(OptionList::DEFAULT_HASH_MB, OptionList::DEFAULT_HASH_MB, OptionList::MIN_HASH_MB, OptionList::MAX_HASH_MB),
@@ -43,6 +43,7 @@ namespace Sift {
             OPTIONS.add(Option("Threads",
                 SpinOption(OptionList::DEFAULT_THREADS, OptionList::DEFAULT_THREADS, OptionList::MIN_THREADS, OptionList::MAX_THREADS),
                 [this](const Option&) { search_.setThreads(); }));
+            OPTIONS.add(Option("Ponder", CheckOption(OptionList::DEFAULT_PONDER), [](const Option&) {}));
             OPTIONS.add(Option("MultiPV",
                 SpinOption(OptionList::DEFAULT_MULTI_PV, OptionList::DEFAULT_MULTI_PV, OptionList::MIN_MULTI_PV, OptionList::MAX_MULTI_PV),
                 [](const Option&) {}));
@@ -96,13 +97,15 @@ namespace Sift {
             Command cmd = command(token);
 
             if (search_.running()) {
-                if (cmd == Command::STOP) {
+                if (cmd == Command::IS_READY) {
+                    isReady();
+                } else if (cmd == Command::PONDERHIT) {
+                    ponderHit();
+                } else if (cmd == Command::STOP) {
                     stop();
                 } else if (cmd == Command::QUIT) {
                     stop();
                     return true;
-                } else if (cmd == Command::IS_READY) {
-                    isReady();
                 }
                 return false;
             }
@@ -117,6 +120,8 @@ namespace Sift {
                 position(stream);
             } else if (cmd == Command::GO) {
                 go(stream);
+            } else if (cmd == Command::PONDERHIT) {
+                ponderHit();
             } else if (cmd == Command::STOP) {
                 stop();
             } else if (cmd == Command::SET_OPTION) {
@@ -157,6 +162,7 @@ namespace Sift {
             NEW_GAME,
             POSITION,
             GO,
+            PONDERHIT,
             STOP,
             SET_OPTION,
             QUIT,
@@ -192,6 +198,8 @@ namespace Sift {
                 return Command::POSITION;
             } else if (token == "go") {
                 return Command::GO;
+            } else if (token == "ponderhit") {
+                return Command::PONDERHIT;
             } else if (token == "stop") {
                 return Command::STOP;
             } else if (token == "setoption") {
@@ -300,6 +308,8 @@ namespace Sift {
                         USize index = legalMoves_.findIf(compare);
                         if (index < legalMoves_.size()) { limits.searchMoves.add(legalMoves_[index]); }
                     }
+                } else if (token == "ponder") {
+                    limits.ponder = OPTIONS["Ponder"].checkValue();
                 } else if (token == "wtime") {
                     Int32 whiteTime;
                     stream >> whiteTime;
@@ -350,6 +360,10 @@ namespace Sift {
             }
 
             search_.run(position_, limits);
+        }
+
+        void ponderHit() {
+            if (search_.running()) { search_.ponderHit(); }
         }
 
         void stop() {
@@ -416,9 +430,11 @@ namespace Sift {
             std::cout << "info depth " << depth << " currmove " << std::string(move) << " currmovenumber " << moveNum << std::endl;
         }
 
-        void bestMove(Move bestMove) const {
+        void bestMove(Move move, Move ponder) const {
             std::unique_lock<std::mutex> lock = lockStdout();
-            std::cout << "bestmove " << std::string(bestMove) << std::endl;
+            std::cout << "bestmove " << std::string(move);
+            if (ponder != Move::NULL_MOVE) { std::cout << " ponder " << std::string(ponder); }
+            std::cout << std::endl;
         }
 
         void setOption(std::istringstream& stream) {
