@@ -66,6 +66,8 @@ namespace Sift {
         }
 
         bool stopSoft(const SearchLimits& limits, Int32 depth, Move bestMove, Int32 score, UInt64 bestMoveNodes, UInt64 nodes) noexcept {
+            if (limits.infinite) { return false; }
+
             if (limits.clock.enabled &&
                 elapsed() > std::chrono::duration_cast<MS>(softBound_ * softBoundScale(depth, bestMove, score, bestMoveNodes, nodes))) {
                 return true;
@@ -75,6 +77,8 @@ namespace Sift {
         }
 
         bool stopHard(const SearchLimits& limits, UInt64 nodes, USize numThreads) noexcept {
+            if (limits.infinite) { return false; }
+
             if (nodes * static_cast<UInt64>(numThreads) >= limits.nodes) { return true; }
 
             checkCount_++;

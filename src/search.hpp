@@ -52,7 +52,7 @@ namespace Sift {
             uciBestMove_(std::move(uciBestMove)),
             uciCurrMove_(std::move(uciCurrMove)),
             printInfo_(true) {
-            setTimeUp(false);
+            setStop(false);
             setThreads();
             resizeTT();
         }
@@ -88,7 +88,7 @@ namespace Sift {
         }
 
         void run(Position& position, const SearchLimits& limits) noexcept {
-            setTimeUp(false);
+            setStop(false);
             timeManager_.update(limits, position.sideToMove());
             timeManager_.start();
 
@@ -96,14 +96,20 @@ namespace Sift {
 
             MoveList legalMoves;
             MoveGen::legal(position, legalMoves);
-            if (legalMoves.empty() || position.draw(0, legalMoves.empty())) {
-                if (printInfo_) { uciBestMove_(Move::NULL_MOVE); }
-                return;
-            }
 
             rootMoves_.clear();
             const MoveList& moves = (limits.searchMoves.empty()) ? legalMoves : limits.searchMoves;
             for (const Move move : moves) { rootMoves_.push_back(RootMove(move)); }
+
+            if (legalMoves.empty() || position.draw(0, legalMoves.empty())) {
+                for (auto& thread : threads_) {
+                    thread->reset();
+                    thread->limits = limits;
+                    thread->initRootMoves(rootMoves_);
+                    thread->start();
+                }
+                return;
+            }
 
             tt_.age();
 
@@ -174,7 +180,7 @@ namespace Sift {
         }
 
         void stop() noexcept {
-            setTimeUp(true);
+            setStop(true);
             for (auto& thread : threads_) { thread->wait(); }
         }
 
@@ -200,7 +206,7 @@ namespace Sift {
         bool tbProbeWDL_;
 
         TimeManager timeManager_;
-        std::atomic_bool timeUp_;
+        std::atomic_bool stop_;
 
         std::vector<RootMove> rootMoves_;
 
@@ -237,6 +243,24 @@ namespace Sift {
         }
 
         void searchRoot(Thread& thread) noexcept {
+            if (thread.rootMoves.empty()) {
+                if (thread.main()) {
+                    if (thread.limits.infinite) {
+                        while (!shouldStop()) { std::this_thread::yield(); }
+                    }
+
+                    setStop(true);
+
+                    for (auto& otherThread : threads_) {
+                        if (!otherThread->main()) { otherThread->wait(); }
+                    }
+
+                    if (printInfo_) { uciBestMove_(Move::NULL_MOVE); }
+                }
+
+                return;
+            }
+
             const Int32 maxDepth = std::min(thread.limits.depth, static_cast<Int32>(MAX_PLY - 1));
             for (Int32 depth = 1; depth <= maxDepth; depth++) {
                 thread.depth = depth;
@@ -282,7 +306,7 @@ namespace Sift {
                         const Int32 score = search<true, true>(thread, fdepth, alpha, beta, 0, 0, false);
                         thread.sortRemainingMoves();
 
-                        if (timeUp()) { break; }
+                        if (shouldStop()) { break; }
 
                         if (printInfo_ && thread.main() && (score <= alpha || score >= beta) && multiPV_ == 1) {
                             printSearchInfo(thread, thread.pvIdx, depth);
@@ -304,7 +328,7 @@ namespace Sift {
 
                     thread.sortSearchedMoves();
 
-                    if (timeUp()) { break; }
+                    if (shouldStop()) { break; }
                 }
 
                 if (printInfo_ && thread.main()) {
@@ -313,18 +337,18 @@ namespace Sift {
 
                 if (thread.main() && timeManager_.stopSoft(thread.limits, depth, thread.bestMove().move, thread.bestMove().score,
                                          thread.bestMove().nodes, thread.loadNodes())) {
-                    setTimeUp(true);
+                    setStop(true);
                 }
 
-                if (timeUp()) { break; }
+                if (shouldStop()) { break; }
             }
 
             if (thread.main()) {
                 if (thread.limits.infinite) {
-                    while (!timeUp()) { std::this_thread::yield(); }
+                    while (!shouldStop()) { std::this_thread::yield(); }
                 }
 
-                setTimeUp(true);
+                setStop(true);
 
                 for (auto& otherThread : threads_) {
                     if (!otherThread->main()) { otherThread->wait(); }
@@ -356,11 +380,11 @@ namespace Sift {
             curr.pv.clear();
 
             if (thread.main() && timeManager_.stopHard(thread.limits, thread.loadNodes(), threads_.size())) {
-                setTimeUp(true);
+                setStop(true);
                 return 0;
             }
 
-            if (timeUp()) { return 0; }
+            if (shouldStop()) { return 0; }
 
             if constexpr (PV_NODE) { thread.selDepth = std::max(thread.selDepth, static_cast<Int32>(ply + 1)); }
 
@@ -602,7 +626,7 @@ namespace Sift {
 
                         unmakeNullMove(thread, ply);
 
-                        if (timeUp()) { return 0; }
+                        if (shouldStop()) { return 0; }
 
                         if (score >= beta) {
                             if (fdepth <= NMP_NO_VERIF_MAX_FDEPTH || thread.nmpMinPly > 0 || score >= beta + NMP_NO_VERIF_MARGIN) {
@@ -613,7 +637,7 @@ namespace Sift {
                             const Int32 verifScore = search<false, false>(thread, nmpFdepth, beta - 1, beta, ply, moveStackIdx + 1, true);
                             thread.nmpMinPly = 0;
 
-                            if (timeUp()) { return 0; }
+                            if (shouldStop()) { return 0; }
 
                             if (verifScore >= beta) { return verifScore; }
                         } else if (score < beta && score >= beta - NMP_REFUTE_FRED_MARGIN && fdepth >= NMP_REFUTE_FRED_MIN_FDEPTH) {
@@ -644,7 +668,7 @@ namespace Sift {
 
                             unmakeMove(thread, ply);
 
-                            if (timeUp()) { return 0; }
+                            if (shouldStop()) { return 0; }
 
                             if (score >= probcutBeta) {
                                 tt_.store(position.hash(), static_cast<Int32>(ply), score, rawStaticEval, move, probcutFdepth, false,
@@ -925,7 +949,7 @@ namespace Sift {
                             score = -search<false, false>(thread, newFdepth, -alpha - 1, -alpha, ply + 1, moveStackIdx + 1, !cutNode);
                         }
 
-                        if (quiet && (score <= alpha || score >= beta) && !timeUp()) {
+                        if (quiet && (score <= alpha || score >= beta) && !shouldStop()) {
                             Int32 bonus =
                                 (score >= beta) ?
                                     History::bonus(newFdepth, POST_LMR_BONUS_DEPTH_SCALE, POST_LMR_BONUS_OFFSET, POST_LMR_BONUS_MAX) :
@@ -948,7 +972,7 @@ namespace Sift {
 
                 unmakeMove(thread, ply);
 
-                if (timeUp()) { return 0; }
+                if (shouldStop()) { return 0; }
 
                 if constexpr (ROOT_NODE) {
                     const USize rootMoveIdx = thread.rootMoveIdx(move);
@@ -1110,11 +1134,11 @@ namespace Sift {
             curr.pv.clear();
 
             if (thread.main() && timeManager_.stopHard(thread.limits, thread.loadNodes(), threads_.size())) {
-                setTimeUp(true);
+                setStop(true);
                 return 0;
             }
 
-            if (timeUp()) { return 0; }
+            if (shouldStop()) { return 0; }
 
             if constexpr (PV_NODE) { thread.selDepth = std::max(thread.selDepth, static_cast<Int32>(ply + 1)); }
 
@@ -1212,7 +1236,7 @@ namespace Sift {
 
                 unmakeMove(thread, ply);
 
-                if (timeUp()) { return 0; }
+                if (shouldStop()) { return 0; }
 
                 if (!Score::loss(score)) { moveOrder.skipQuiets(); }
 
@@ -1453,8 +1477,8 @@ namespace Sift {
             uciSearchInfo_(info);
         }
 
-        bool timeUp() const noexcept { return timeUp_.load(std::memory_order_relaxed); }
+        bool shouldStop() const noexcept { return stop_.load(std::memory_order_relaxed); }
 
-        void setTimeUp(bool value) noexcept { timeUp_.store(value, std::memory_order_relaxed); }
+        void setStop(bool value) noexcept { stop_.store(value, std::memory_order_relaxed); }
     };
 }
