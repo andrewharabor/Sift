@@ -591,7 +591,7 @@ namespace Sift {
             bool ttHit = false;
 
             if (!excluded) {
-                ttHit = tt_.probe(ttEntry, position.hash(), static_cast<Int32>(ply));
+                ttHit = tt_.probe(ttEntry, position.hash(), static_cast<Int32>(ply), static_cast<Int32>(position.halfmoves()));
 
                 if constexpr (!PV_NODE) {
                     if (ttHit && ttEntry.fdepth >= fdepth && (ttEntry.score <= alpha || cutNode) &&
@@ -1273,7 +1273,7 @@ namespace Sift {
             SearchStackEntry& next = thread.stack[ply + 1];
 
             TTEntry ttEntry = TTEntry();
-            const bool ttHit = tt_.probe(ttEntry, position.hash(), static_cast<Int32>(ply));
+            const bool ttHit = tt_.probe(ttEntry, position.hash(), static_cast<Int32>(ply), static_cast<Int32>(position.halfmoves()));
             const bool ttPV = PV_NODE || (ttHit && ttEntry.pv);
             const Move ttMove = ttEntry.move;
 

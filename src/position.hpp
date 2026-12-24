@@ -310,11 +310,11 @@ namespace Sift {
 
         constexpr Square enPassantSquare() const noexcept { return state().enPassantSquare; }
 
-        constexpr USize halfmoves() const noexcept { return state().halfmoves; }
+        constexpr UInt16 halfmoves() const noexcept { return state().halfmoves; }
 
-        constexpr USize nullPly() const noexcept { return state().nullPly; }
+        constexpr UInt16 nullPly() const noexcept { return state().nullPly; }
 
-        constexpr USize repetitionPly() const noexcept { return state().repetitionPly; }
+        constexpr UInt16 repetitionPly() const noexcept { return state().repetitionPly; }
 
         constexpr UInt8 repetitions() const noexcept { return state().repetitions; }
 
@@ -1013,7 +1013,7 @@ namespace Sift {
         }
 
         bool repetition3Fold(USize ply) const noexcept {
-            return state().repetitions > 1 || (state().repetitions == 1 && state().repetitionPly < ply);
+            return state().repetitions > 1 || (state().repetitions == 1 && static_cast<USize>(state().repetitionPly) < ply);
         }
 
         bool upcomingRepetition(USize ply) const noexcept {
@@ -1022,7 +1022,7 @@ namespace Sift {
             UInt64 currHash = state().hash;
             UInt64 diff = currHash ^ states_[states_.size() - 2].hash ^ Hash::sideToMove();
 
-            USize reversible = std::min(state().halfmoves, state().nullPly);
+            USize reversible = static_cast<USize>(std::min(state().halfmoves, state().nullPly));
             for (USize i = 3; i <= reversible; i += 2) {
                 const State& pastState = states_[states_.size() - i - 1];
                 diff ^= states_[states_.size() - i].hash ^ pastState.hash ^ Hash::sideToMove();
@@ -1185,9 +1185,9 @@ namespace Sift {
 
             CastlingRights castlingRights;
             Square enPassantSquare;
-            USize halfmoves;
-            USize nullPly;
-            USize repetitionPly;
+            UInt16 halfmoves;
+            UInt16 nullPly;
+            UInt16 repetitionPly;
             UInt8 repetitions;
 
             UInt64 hash;
@@ -1317,11 +1317,11 @@ namespace Sift {
 
             if (states_.size() <= 4) { return; }
 
-            USize reversible = std::min(state().halfmoves, state().nullPly);
+            USize reversible = static_cast<USize>(std::min(state().halfmoves, state().nullPly));
             for (USize i = 4; i <= reversible; i += 2) {
                 State& pastState = states_[states_.size() - i - 1];
                 if (pastState.hash == state().hash) {
-                    state().repetitionPly = i;
+                    state().repetitionPly = static_cast<UInt16>(i);
                     state().repetitions = pastState.repetitions + 1;
                     return;
                 }

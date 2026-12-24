@@ -60,13 +60,13 @@ namespace Sift {
             }
         }
 
-        bool probe(TTEntry& entry, UInt64 hash, Int32 ply) const noexcept {
+        inline bool probe(TTEntry& entry, UInt64 hash, Int32 ply, Int32 halfmoves) const noexcept {
             const Cluster& cluster = table_[index(hash)];
             const UInt16 hash16 = static_cast<UInt16>(hash & 0xFFFF);
             for (USize i = 0; i < CLUSTER_SIZE; i++) {
                 if (cluster.entries[i].filled && cluster.entries[i].hash16 == hash16) {
                     const RawEntry& raw = cluster.entries[i];
-                    entry.score = retrieve(raw.score, ply);
+                    entry.score = scoreFromRaw(raw.score, ply, halfmoves);
                     entry.staticEval = static_cast<Int32>(raw.staticEval);
                     entry.move = raw.move;
                     entry.fdepth = static_cast<Int32>(raw.fdepth);
@@ -79,7 +79,7 @@ namespace Sift {
             return false;
         }
 
-        void store(UInt64 hash, Int32 ply, Int32 score, Int32 staticEval, Move move, Int32 fdepth, bool pv, TTBound bound) noexcept {
+        inline void store(UInt64 hash, Int32 ply, Int32 score, Int32 staticEval, Move move, Int32 fdepth, bool pv, TTBound bound) noexcept {
             const UInt16 hash16 = static_cast<UInt16>(hash & 0xFFFF);
             Cluster& cluster = table_[index(hash)];
             Int32 replaceQuality = std::numeric_limits<Int32>::max();
@@ -103,7 +103,7 @@ namespace Sift {
                 fdepth + TT_REPLACE_DEPTH_OFFSET + (TT_REPLACE_PV_SCALE * pv) > static_cast<Int32>(replace.fdepth)) {
                 if (move != Move::NULL_MOVE || replace.hash16 != hash16) { replace.move = move; }
                 replace.hash16 = hash16;
-                replace.score = store(score, ply);
+                replace.score = scoreToRaw(score, ply);
                 replace.staticEval = static_cast<Int16>(staticEval);
                 replace.fdepth = static_cast<UInt16>(fdepth);
                 replace.setBoundPVAge(bound, pv, static_cast<UInt8>(age_));
@@ -111,9 +111,9 @@ namespace Sift {
             }
         }
 
-        void prefetch(UInt64 hash) const noexcept { Utils::prefetchPtr(static_cast<const void*>(&table_[index(hash)])); }
+        inline void prefetch(UInt64 hash) const noexcept { Utils::prefetchPtr(static_cast<const void*>(&table_[index(hash)])); }
 
-        USize hashfull() const noexcept {
+        constexpr USize hashfull() const noexcept {
             USize count = 0;
             USize sampleSize = std::min(size_, USize(1000));
             for (USize i = 0; i < sampleSize; i++) {
@@ -125,7 +125,7 @@ namespace Sift {
             return (count * 1000) / (sampleSize * CLUSTER_SIZE);
         }
 
-        void age() noexcept { age_ = (age_ + 1) & MAX_AGE; }
+        constexpr void age() noexcept { age_ = (age_ + 1) & MAX_AGE; }
 
     private:
         static constexpr USize CLUSTER_SIZE = 5;
@@ -140,13 +140,13 @@ namespace Sift {
             UInt8 boundPVAge;
             UInt8 filled;
 
-            TTBound bound() const { return static_cast<TTBound>(boundPVAge & 3); }
+            constexpr TTBound bound() const { return static_cast<TTBound>(boundPVAge & 3); }
 
-            bool pv() const { return boundPVAge & 4; }
+            constexpr bool pv() const { return boundPVAge & 4; }
 
-            UInt8 age() const { return boundPVAge >> 3; }
+            constexpr UInt8 age() const { return boundPVAge >> 3; }
 
-            void setBoundPVAge(TTBound bound, bool pv, UInt8 age) {
+            constexpr void setBoundPVAge(TTBound bound, bool pv, UInt8 age) {
                 boundPVAge = static_cast<UInt8>(bound) | (static_cast<UInt8>(pv << 2) | static_cast<UInt8>(age << 3));
             }
         };
@@ -163,22 +163,33 @@ namespace Sift {
         USize capacity_;
         Int32 age_;
 
-        Int32 quality(Int32 age, Int32 fdepth) const noexcept {
+        constexpr Int32 quality(Int32 age, Int32 fdepth) const noexcept {
             Int32 ageDiff = (MAX_AGE + 1 + age_ - age) & MAX_AGE;
             return TT_QUALITY_DEPTH_SCALE * fdepth / FDEPTH_SCALE - (TT_QUALITY_AGE_DIFF_SCALE * ageDiff);
         }
 
-        Int32 retrieve(Int16 score, Int32 ply) const noexcept {
-            if (Score::mate(score)) { return (score < 0) ? (score + ply) : (score - ply); }
-            return score;
-        }
-
-        Int16 store(Int32 score, Int32 ply) const noexcept {
-            if (Score::mate(score)) { return (score < 0) ? static_cast<Int16>(score - ply) : static_cast<Int16>(score + ply); }
+        constexpr Int16 scoreToRaw(Int32 score, Int32 ply) const noexcept {
+            if (Score::loss(score)) {
+                return static_cast<Int16>(score - ply);
+            } else if (Score::win(score)) {
+                return static_cast<Int16>(score + ply);
+            }
             return static_cast<Int16>(score);
         }
 
-        USize index(UInt64 hash) const noexcept { return Utils::mulHi64(hash, size_); }
+        constexpr Int32 scoreFromRaw(Int16 score, Int32 ply, Int32 halfmoves) const noexcept {
+            const Int32 score32 = static_cast<Int32>(score);
+            if (Score::loss(score32)) {
+                if (Score::mated(score32) && Score::MATE + score > 100 - halfmoves) { return Score::LOSS + 1; }
+                return score32 + ply;
+            } else if (Score::win(score32)) {
+                if (Score::mate(score32) && Score::MATE - score > 100 - halfmoves) { return Score::WIN - 1; }
+                return score32 - ply;
+            }
+            return score32;
+        }
+
+        constexpr USize index(UInt64 hash) const noexcept { return Utils::mulHi64(hash, size_); }
 
         void allocate(USize newSize) noexcept {
             assert(table_ == nullptr);

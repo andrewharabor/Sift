@@ -23,7 +23,9 @@ namespace Sift {
 
         static constexpr bool valid(Int32 score) noexcept { return score >= MIN && score <= MAX; }
 
-        static constexpr bool mate(Int32 score) noexcept { return score >= MATE_IN_MAX || score <= MATED_IN_MAX; }
+        static constexpr bool mate(Int32 score) noexcept { return score >= MATE_IN_MAX; }
+
+        static constexpr bool mated(Int32 score) noexcept { return score <= MATED_IN_MAX; }
 
         static constexpr Int32 mateIn(Int32 ply) noexcept { return MATE - ply; }
 

@@ -345,11 +345,9 @@ namespace Sift {
 
             std::cout << " score ";
             if (Score::mate(info.score)) {
-                if (info.score > 0) {
-                    std::cout << "mate " << ((Score::MATE - info.score) + 1) / 2;
-                } else {
-                    std::cout << "mate -" << (info.score + Score::MATE) / 2;
-                }
+                std::cout << "mate " << ((Score::MATE - info.score) + 1) / 2;
+            } else if (Score::mated(info.score)) {
+                std::cout << "mate -" << (Score::MATE + info.score) / 2;
             } else if (Score::draw(info.score)) {
                 std::cout << "cp 0";
             } else {
@@ -363,11 +361,9 @@ namespace Sift {
                 std::cout << " wdl ";
 
                 if (Score::mate(info.score)) {
-                    if (info.score > 0) {
-                        std::cout << "1000 0 0";
-                    } else {
-                        std::cout << "0 0 1000";
-                    }
+                    std::cout << "1000 0 0";
+                } else if (Score::mated(info.score)) {
+                    std::cout << "0 0 1000";
                 } else {
                     const auto [win, loss] = WDL::model(info.score, material);
                     const Int32 draw = 1000 - win - loss;
