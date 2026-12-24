@@ -83,9 +83,9 @@ Sift is compliant with the [UCI protocol](https://gist.github.com/DOBRO/2592c6da
 | `Threads`      | Spin     | 1           | [1, 2048]              | Number of threads used to search.                                                 |
 | `MultiPV`      | Spin     | 1           | [1, 256]               | Number of lines to search at once.                                                |
 | `Contempt`     | Spin     | 0           | [-10000, 10000]        | Static offset applied to all evaluations; roughly equates to the value of a draw. |
-| `TBPath`       | String   | `<empty>`   | Any path, or `<empty>` | Path to Syzygy endgame tablebases to probe during search                          |
-| `TBPieceLimit` | Spin     | 7           | [0, 7]                 | Maximum number of pieces on the board to probe endgame tablebases with            |
-| `TBProbeDepth` | Spin     | 0           | [0, 250]               | Minimum search depth to probe endgame tablebases at                               |
+| `TBPath`       | String   | `<empty>`   | Any path, or `<empty>` | Path to Syzygy endgame tablebases to probe during search.                         |
+| `TBPieceLimit` | Spin     | 7           | [0, 7]                 | Maximum number of pieces on the board to probe endgame tablebases with.           |
+| `TBProbeDepth` | Spin     | 0           | [0, 250]               | Minimum search depth to probe endgame tablebases at.                              |
 | `MoveOverhead` | Spin     | 10          | [0, 10000]             | Amount of time assumed to be lost to overhead per move (in ms).                   |
 | `ShowWDL`      | Check    | `true`      | `false`, `true`        | Display predicted win/draw/loss probabilities in search output.                   |
 | `ShowCurrMove` | Check    | `false`     | `false`, `true`        | Display the current root move being considered in search output.                  |
