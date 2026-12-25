@@ -34,6 +34,7 @@ namespace Sift {
         Int32 freduction;
 
         Int32 movesTried;
+        Int32 laterality;
 
         Move ttMove;
 
@@ -180,6 +181,7 @@ namespace Sift {
                 stack[i].eval = Score::NONE;
                 stack[i].freduction = 0;
                 stack[i].movesTried = 0;
+                stack[i].laterality = 0;
                 stack[i].ttMove = Move::NULL_MOVE;
                 stack[i].move = Move::NULL_MOVE;
                 stack[i].quiet = false;
