@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <bit>
 #include <cassert>
 #include <functional>
 #include <memory>
@@ -470,7 +471,9 @@ namespace Sift {
             const bool ttPV = PV_NODE || (ttHit && ttEntry.pv);
 
             curr.ttMove = ttMove;
+
             curr.movesTried = 0;
+            curr.laterality = 0;
 
             const USize pieceCount = position.occupied().count();
 
@@ -712,6 +715,7 @@ namespace Sift {
             Int32 alphaRaises = 0;
 
             Int32 movesTried = 0;
+            Int32 laterality = 0;
 
             MoveOrder moveOrder = MoveOrder::search(moves.list, position, history, histStack, ttMove, ply);
             Move move;
@@ -905,7 +909,10 @@ namespace Sift {
 
                 makeMove(thread, move, ply);
                 movesTried++;
+                laterality = prev.laterality + std::max(std::bit_width(static_cast<UInt64>(movesTried)) - 2, 0);
+
                 curr.movesTried = movesTried;
+                curr.laterality = laterality;
 
                 const bool givesCheck = position.givesCheck();
 
@@ -923,7 +930,7 @@ namespace Sift {
                         freduction += LMR_WINNING_BETA_SCALE * Score::win(beta);
                         freduction += LMR_FRED_CUT_NODE_SCALE * cutNode;
                         freduction += LMR_FRED_NON_PV_SCALE * !PV_NODE;
-                        freduction += LMR_FRED_KILLER_SCALE * (move == curr.killerMove);
+                        freduction -= LMR_FRED_KILLER_SCALE * (move == curr.killerMove);
                         freduction += LMR_FRED_NOISY_TT_MOVE_SCALE * noisyTTMove;
                         freduction += LMR_FRED_NO_TT_MOVE_SCALE * (cutNode && !ttPV && ttMove == Move::NULL_MOVE);
                         freduction += LMR_FRED_TT_EXACT_SCALE * (ttEntry.bound == TTBound::EXACT);
@@ -934,7 +941,7 @@ namespace Sift {
                         freduction -= LMR_FRED_TT_PV_ALPHA_RAISE_SCALE * (ttPV && ttHit && ttEntry.score > alpha);
                         freduction -= LMR_FRED_TT_PV_HIGH_FDEPTH_SCALE * (ttPV && ttEntry.fdepth >= fdepth);
                         freduction += LMR_FRED_ALPHA_RAISES_SCALE * alphaRaises;
-                        freduction -= LMR_FRED_MOVES_TRIED_SCALE * movesTried;
+                        freduction += LMR_FRED_LATERALITY_SCALE * laterality;
                         freduction -= LMR_FRED_COMPLEXITY_SCALE * complexity / 128;
                         freduction *= FDEPTH_SCALE;
                         freduction /= 1024;
