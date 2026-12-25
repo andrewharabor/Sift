@@ -124,8 +124,8 @@ namespace Sift {
             contempt_[position.sideToMove().index()] = contemptVal;
             contempt_[(~position.sideToMove()).index()] = -contemptVal;
 
-            tbPieceLimit_ = std::min(static_cast<USize>(OPTIONS["TBPieceLimit"].spinValue()), static_cast<USize>(TB_LARGEST));
-            tbProbeDepth_ = static_cast<Int32>(OPTIONS["TBProbeDepth"].spinValue());
+            tbPieceLimit_ = std::min(static_cast<USize>(OPTIONS["SyzygyProbeLimit"].spinValue()), static_cast<USize>(TB_LARGEST));
+            tbProbeDepth_ = static_cast<Int32>(OPTIONS["SyzygyProbeDepth"].spinValue());
             tbProbeWDL_ = true;
 
             bool rootTBHit = false;

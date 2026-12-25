@@ -81,20 +81,20 @@ Sift is compliant with the [UCI protocol](https://gist.github.com/DOBRO/2592c6da
 
 ### UCI Options
 
-| **Name**       | **Type** | **Default** | **Range**              | **Description**                                                                   |
-| -------------- | -------- | ----------- | ---------------------- | --------------------------------------------------------------------------------- |
-| `Hash`         | Spin     | 16          | [1, 33554432]          | Memory allocated to the internal transposition table (in MiB).                    |
-| `ClearHash`    | Button   | N/A         | N/A                    | Resets all internal state; equivalent to the `ucinewgame` command.                |
-| `Threads`      | Spin     | 1           | [1, 2048]              | Number of threads used to search.                                                 |
-| `Ponder`       | Check    | `false`     | `false`, `true`,       | Allow searches during the opponent's time to ponder the next move.                |
-| `MultiPV`      | Spin     | 1           | [1, 256]               | Number of lines to search at once.                                                |
-| `Contempt`     | Spin     | 0           | [-10000, 10000]        | Static offset applied to all evaluations; roughly equates to the value of a draw. |
-| `TBPath`       | String   | `<empty>`   | Any path, or `<empty>` | Path to Syzygy endgame tablebases to probe during search.                         |
-| `TBPieceLimit` | Spin     | 7           | [0, 7]                 | Maximum number of pieces on the board to probe endgame tablebases with.           |
-| `TBProbeDepth` | Spin     | 0           | [0, 250]               | Minimum search depth to probe endgame tablebases at.                              |
-| `MoveOverhead` | Spin     | 10          | [0, 10000]             | Amount of time assumed to be lost to overhead per move (in ms).                   |
-| `ShowWDL`      | Check    | `true`      | `false`, `true`        | Display predicted win/draw/loss probabilities in search output.                   |
-| `ShowCurrMove` | Check    | `true`      | `false`, `true`        | Display the current root move being considered in search output.                  |
+| **Name**           | **Type** | **Default** | **Range**              | **Description**                                                                   |
+| ------------------ | -------- | ----------- | ---------------------- | --------------------------------------------------------------------------------- |
+| `Hash`             | Spin     | 16          | [1, 33554432]          | Memory allocated to the internal transposition table (in MiB).                    |
+| `ClearHash`        | Button   | N/A         | N/A                    | Resets all internal state; equivalent to the `ucinewgame` command.                |
+| `Threads`          | Spin     | 1           | [1, 2048]              | Number of threads used to search.                                                 |
+| `Ponder`           | Check    | `false`     | `false`, `true`,       | Allow searches during the opponent's time to ponder the next move.                |
+| `MultiPV`          | Spin     | 1           | [1, 256]               | Number of lines to search at once.                                                |
+| `Contempt`         | Spin     | 0           | [-10000, 10000]        | Static offset applied to all evaluations; roughly equates to the value of a draw. |
+| `SyzygyPath`       | String   | `<empty>`   | Any path, or `<empty>` | Path to Syzygy endgame tablebases to probe during search.                         |
+| `SyzygyProbeLimit` | Spin     | 7           | [0, 7]                 | Maximum number of pieces on the board to probe Syzygy tablebases with.            |
+| `SyzygyProbeDepth` | Spin     | 0           | [0, 250]               | Minimum search depth to probe Syzygy tablebases at.                               |
+| `MoveOverhead`     | Spin     | 10          | [0, 10000]             | Amount of time assumed to be lost to overhead per move (in ms).                   |
+| `ShowWDL`          | Check    | `true`      | `false`, `true`        | Display predicted win/draw/loss probabilities in search output.                   |
+| `ShowCurrMove`     | Check    | `true`      | `false`, `true`        | Display the current root move being considered in search output.                  |
 
 ## Credit
 

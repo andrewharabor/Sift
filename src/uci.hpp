@@ -50,20 +50,20 @@ namespace Sift {
             OPTIONS.add(Option("Contempt",
                 SpinOption(OptionList::DEFAULT_CONTEMPT, OptionList::DEFAULT_CONTEMPT, OptionList::MIN_CONTEMPT, OptionList::MAX_CONTEMPT),
                 [](const Option&) {}));
-            OPTIONS.add(Option("TBPath", StringOption(std::string(OptionList::DEFAULT_TB_PATH)), [](const Option& option) {
-                if (option.stringValue() == std::string(OptionList::DEFAULT_TB_PATH)) {
+            OPTIONS.add(Option("SyzygyPath", StringOption(std::string(OptionList::DEFAULT_SYZYGY_PATH)), [](const Option& option) {
+                if (option.stringValue() == std::string(OptionList::DEFAULT_SYZYGY_PATH)) {
                     TB::cleanUp();
                     return;
                 }
                 TB::init(option.stringValue());
             }));
-            OPTIONS.add(Option("TBPieceLimit",
-                SpinOption(OptionList::DEFAULT_TB_PIECE_LIMIT, OptionList::DEFAULT_TB_PIECE_LIMIT, OptionList::MIN_TB_PIECE_LIMIT,
-                    OptionList::MAX_TB_PIECE_LIMIT),
+            OPTIONS.add(Option("SyzygyProbeLimit",
+                SpinOption(OptionList::DEFAULT_SYZYGY_PROBE_LIMIT, OptionList::DEFAULT_SYZYGY_PROBE_LIMIT,
+                    OptionList::MIN_SYZYGY_PROBE_LIMIT, OptionList::MAX_SYZYGY_PROBE_LIMIT),
                 [](const Option&) {}));
-            OPTIONS.add(Option("TBProbeDepth",
-                SpinOption(OptionList::DEFAULT_TB_PROBE_DEPTH, OptionList::DEFAULT_TB_PROBE_DEPTH, OptionList::MIN_TB_PROBE_DEPTH,
-                    OptionList::MAX_TB_PROBE_DEPTH),
+            OPTIONS.add(Option("SyzygyProbeDepth",
+                SpinOption(OptionList::DEFAULT_SYZYGY_PROBE_DEPTH, OptionList::DEFAULT_SYZYGY_PROBE_DEPTH,
+                    OptionList::MIN_SYZYGY_PROBE_DEPTH, OptionList::MAX_SYZYGY_PROBE_DEPTH),
                 [](const Option&) {}));
             OPTIONS.add(Option("MoveOverhead",
                 SpinOption(OptionList::DEFAULT_MOVE_OVERHEAD_MS, OptionList::DEFAULT_MOVE_OVERHEAD_MS, OptionList::MIN_MOVE_OVERHEAD_MS,
