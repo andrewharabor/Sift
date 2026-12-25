@@ -85,10 +85,10 @@ namespace Sift {
             return false;
         }
 
-        bool stopHard(const Limits& limits, UInt64 nodes, USize numThreads) noexcept {
+        bool stopHard(const Limits& limits, UInt64 nodes) noexcept {
             if (limits.infinite) { return false; }
 
-            if (nodes * static_cast<UInt64>(numThreads) >= limits.nodes) { return true; }
+            if (nodes >= limits.nodes) { return true; }
 
             checkCount_++;
             if (checkCount_ == CHECK_INTERVAL) {
@@ -100,17 +100,17 @@ namespace Sift {
         }
 
     private:
-        static constexpr UInt32 CHECK_INTERVAL = 2048;
+        static constexpr Int32 CHECK_INTERVAL = 2048;
         static constexpr MS EARLY_STOP_BOUND = MS(500);
 
         TimePoint startTime_;
         MS softBound_;
         MS hardBound_;
 
-        UInt32 checkCount_;
+        Int32 checkCount_;
 
         Move prevBestMove_;
-        UInt32 stability_;
+        Int32 stability_;
         Int32 averageScore_;
 
         constexpr Float64 softBoundScale(Int32 depth, Move bestMove, Int32 score, UInt64 bestMoveNodes, UInt64 nodes) noexcept {

@@ -391,8 +391,7 @@ namespace Sift {
 
             curr.pv.clear();
 
-            if (thread.main() && (!thread.limits.ponder || gotPonderHit()) &&
-                timeManager_.stopHard(thread.limits, thread.loadNodes(), threads_.size())) {
+            if (thread.main() && (!thread.limits.ponder || gotPonderHit()) && timeManager_.stopHard(thread.limits, thread.loadNodes())) {
                 setStop(true);
                 return 0;
             }
@@ -1145,8 +1144,7 @@ namespace Sift {
 
             curr.pv.clear();
 
-            if (thread.main() && (!thread.limits.ponder || gotPonderHit()) &&
-                timeManager_.stopHard(thread.limits, thread.loadNodes(), threads_.size())) {
+            if (thread.main() && (!thread.limits.ponder || gotPonderHit()) && timeManager_.stopHard(thread.limits, thread.loadNodes())) {
                 setStop(true);
                 return 0;
             }
