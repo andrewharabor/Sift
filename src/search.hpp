@@ -596,22 +596,16 @@ namespace Sift {
                                    curr.eval;
                     }
 
-                    const Int32 razoringMargin = RAZORING_MARGIN_DEPTH_SCALE * fdepth / FDEPTH_SCALE;
+                    const Int32 razoringMargin = [&] {
+                        Int32 margin = 0;
+                        margin += RAZORING_MARGIN_DEPTH_SCALE * fdepth / FDEPTH_SCALE;
+                        margin -= RAZORING_MARGIN_NON_IMPROVING_SCALE * !improving;
+                        return margin;
+                    }();
+
                     if (fdepth <= RAZORING_MAX_FDEPTH && curr.eval + razoringMargin <= alpha) {
-                        if (fdepth <= RAZORING_FULL_ALWAYS_MAX_FDEPTH ||
-                            (fdepth <= RAZORING_FULL_MAX_FDEPTH && curr.eval + razoringMargin + RAZORING_FULL_MARGIN <= alpha)) {
-                            return qsearch<false>(thread, alpha, beta, ply, moveStackIdx);
-                        }
-
-                        const Int32 razoringAlpha = std::max(alpha - razoringMargin, Score::MIN);
-
-                        const Int32 score = qsearch<false>(thread, razoringAlpha, razoringAlpha + 1, ply, moveStackIdx);
-
-                        if (score <= razoringAlpha) { return score; }
-
-                        if (score > razoringAlpha && fdepth <= RAZORING_FRED_MAX_FDEPTH) {
-                            fdepth = std::max(fdepth - RAZORING_FREDUCTION, 1);
-                        }
+                        const Int32 score = qsearch<false>(thread, alpha, alpha + 1, ply, moveStackIdx);
+                        if (score <= alpha) { return score; }
                     }
 
                     const Int32 nmpBetaMargin = [&] {
