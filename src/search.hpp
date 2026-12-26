@@ -1076,14 +1076,8 @@ namespace Sift {
             if (bestMove != Move::NULL_MOVE) {
                 const Int32 historyFdepth = fdepth + (!inCheck && curr.staticEval <= bestScore) * HISTORY_FDEPTH_STATIC_EVAL_SCALE;
 
-                const auto scaleBonus = [&](Int32 bonus) {
-                    return (PV_NODE) ? bonus :
-                                       bonus * (256 + static_cast<Int32>(moves.failLowQuiets.size() + moves.failLowNoisies.size())) / 256;
-                };
-
                 if (position.quiet(bestMove)) {
-                    const Int32 quietBonus =
-                        scaleBonus(History::bonus(historyFdepth, QUIET_BONUS_DEPTH_SCALE, QUIET_BONUS_OFFSET, QUIET_BONUS_MAX));
+                    const Int32 quietBonus = History::bonus(historyFdepth, QUIET_BONUS_DEPTH_SCALE, QUIET_BONUS_OFFSET, QUIET_BONUS_MAX);
                     history.updateQuietHists(position, histStack, bestMove, ply, quietBonus);
 
                     const Int32 quietPenalty =
@@ -1096,8 +1090,7 @@ namespace Sift {
                         QUIET_MOVE_NOISY_PENALTY_OFFSET, QUIET_MOVE_NOISY_PENALTY_MAX);
                     for (const Move noisyMove : moves.failLowNoisies) { history.updateNoisyHists(position, noisyMove, noisyPenalty); }
                 } else {
-                    const Int32 noisyBonus =
-                        scaleBonus(History::bonus(historyFdepth, NOISY_BONUS_DEPTH_SCALE, NOISY_BONUS_OFFSET, NOISY_BONUS_MAX));
+                    const Int32 noisyBonus = History::bonus(historyFdepth, NOISY_BONUS_DEPTH_SCALE, NOISY_BONUS_OFFSET, NOISY_BONUS_MAX);
                     history.updateNoisyHists(position, bestMove, noisyBonus);
 
                     const Int32 noisyPenalty = -History::bonus(historyFdepth, NOISY_MOVE_NOISY_PENALTY_DEPTH_SCALE,
