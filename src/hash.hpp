@@ -10,7 +10,7 @@
 namespace Sift {
     class JSF64RNG {
     public:
-        explicit constexpr JSF64RNG(UInt64 seed) noexcept : b_(seed), c_(seed), d_(seed) {
+        explicit constexpr JSF64RNG(UInt64 seed) noexcept : a_(0xF1EA5EED), b_(seed), c_(seed), d_(seed) {
             for (USize i = 0; i < 20; i++) { next(); }
         }
 
@@ -24,7 +24,7 @@ namespace Sift {
         }
 
     private:
-        UInt64 a_ = 0xF1EA5EED;
+        UInt64 a_;
         UInt64 b_;
         UInt64 c_;
         UInt64 d_;
