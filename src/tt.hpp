@@ -105,7 +105,7 @@ namespace Sift {
                 replace.hash16 = hash16;
                 replace.score = scoreToRaw(score, ply);
                 replace.staticEval = static_cast<Int16>(staticEval);
-                replace.fdepth = static_cast<UInt16>(fdepth);
+                replace.fdepth = static_cast<Int16>(fdepth);
                 replace.setBoundPVAge(bound, pv, static_cast<UInt8>(age_));
                 replace.filled = 1;
             }
@@ -136,7 +136,7 @@ namespace Sift {
             Int16 score;
             Int16 staticEval;
             Move move;
-            UInt16 fdepth;
+            Int16 fdepth;
             UInt8 boundPVAge;
             UInt8 filled;
 

@@ -1510,7 +1510,7 @@ namespace Sift {
             SearchInfo info;
             info.depth = 0;
             info.selDepth = 0;
-            info.time = timeManager_.elapsed();
+            info.time = MS(0);
             info.nodes = 0;
             info.tbHits = 0;
             info.hashfull = 0;
