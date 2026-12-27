@@ -518,11 +518,6 @@ namespace Sift {
                 }
             }
 
-            if (fdepth >= IIR_MIN_FDEPTH && !excluded && (PV_NODE || cutNode) &&
-                (!ttHit || (ttEntry.move != Move::NULL_MOVE && ttEntry.fdepth + IIR_TT_FDEPTH_OFFSET < fdepth))) {
-                fdepth -= IIR_FREDUCTION;
-            }
-
             Int32 rawStaticEval = Score::NONE;
             Int32 complexity = 0;
 
@@ -568,6 +563,11 @@ namespace Sift {
                 }
                 return true;
             }();
+
+            if (fdepth >= IIR_MIN_FDEPTH && !excluded && (PV_NODE || cutNode) &&
+                (!ttHit || (ttEntry.move != Move::NULL_MOVE && ttEntry.fdepth + IIR_TT_FDEPTH_OFFSET < fdepth))) {
+                fdepth -= IIR_FREDUCTION;
+            }
 
             if constexpr (!PV_NODE) {
                 if (!inCheck && !excluded) {
@@ -690,9 +690,9 @@ namespace Sift {
             }
 
             if (!excluded) {
-                const Int32 miniProbcutBeta = beta + MINI_PROBCUT_BETA_OFFSET;
-                if (!ttPV && ttEntry.bound == TTBound::LOWER && ttEntry.fdepth + MINI_PROBCUT_TT_FDEPTH_OFFSET >= fdepth &&
-                    ttEntry.score >= miniProbcutBeta && !Score::decisive(ttEntry.score) && !Score::decisive(beta)) {
+                const Int32 ttProbcutBeta = beta + TT_PROBCUT_BETA_OFFSET;
+                if (!ttPV && ttEntry.bound == TTBound::LOWER && ttEntry.fdepth + TT_PROBCUT_TT_FDEPTH_OFFSET >= fdepth &&
+                    ttEntry.score >= ttProbcutBeta && !Score::decisive(ttEntry.score) && !Score::decisive(beta)) {
                     return ttEntry.score;
                 }
 
