@@ -816,7 +816,7 @@ namespace Sift {
 
                         const Int32 seeThreshold = (quiet) ? (static_cast<Int32>(static_cast<Int64>(SEE_THRESHOLD_QUIET_DEPTH_SCALE) *
                                                                                  lmrFdepth * lmrFdepth / (FDEPTH_SCALE * FDEPTH_SCALE))) :
-                                                             (std::min(SEE_THRESHOLD_NOISY_DEPTH_SCALE * fdepth / FDEPTH_SCALE -
+                                                             (std::min(SEE_THRESHOLD_NOISY_DEPTH_SCALE * lmrFdepth / FDEPTH_SCALE -
                                                                            historyScore / SEE_THRESHOLD_NOISY_HISTORY_DIVISOR,
                                                                  0));
                         if (moveOrder.stage() >= MoveOrderStage::QUIET && !position.see(move, seeThreshold)) { continue; }
