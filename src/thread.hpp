@@ -130,7 +130,6 @@ namespace Sift {
 
         Limits limits;
 
-        USize nmpMinPly;
         Int32 depth;
         Int32 selDepth;
 
@@ -151,6 +150,9 @@ namespace Sift {
 
         NNUE nnue;
 
+        Int32 recursiveIID;
+        USize nmpMinPly;
+
         Thread(USize id, std::thread&& thread) : id(id), thread(std::move(thread)), flag(ThreadFlag::START), history(), nnue() {
             reset();
             nnue.load(NetLoader::get(id));
@@ -165,13 +167,15 @@ namespace Sift {
 
             depth = 0;
             selDepth = 0;
-            nmpMinPly = 0;
 
             optimism = {0, 0};
 
             pvIdx = 0;
             pvStart = 0;
             pvEnd = 0;
+
+            recursiveIID = 0;
+            nmpMinPly = 0;
 
             for (USize i = 0; i < stack.size(); i++) {
                 stack[i].pv.clear();

@@ -466,9 +466,9 @@ namespace Sift {
                 }
             }
 
-            const Move ttMove = (ROOT_NODE) ? thread.rootMoves[thread.pvIdx].move : ttEntry.move;
-            const bool noisyTTMove = ttMove != Move::NULL_MOVE && position.noisy(ttMove);
-            const bool ttPV = PV_NODE || (ttHit && ttEntry.pv);
+            Move ttMove = (ROOT_NODE) ? thread.rootMoves[thread.pvIdx].move : ttEntry.move;
+            bool noisyTTMove = ttMove != Move::NULL_MOVE && position.noisy(ttMove);
+            bool ttPV = PV_NODE || (ttHit && ttEntry.pv);
 
             curr.ttMove = ttMove;
 
@@ -563,6 +563,23 @@ namespace Sift {
                 }
                 return true;
             }();
+
+            if constexpr (!ROOT_NODE && PV_NODE) {
+                if (fdepth >= IID_MIN_FDEPTH && !excluded && ttMove == Move::NULL_MOVE) {
+                    const Int32 iidFdepth = (IID_FDEPTH_SCALE * fdepth - IID_FDEPTH_OFFSET) / 1024;
+
+                    thread.recursiveIID++;
+                    search<true, false>(thread, iidFdepth, alpha, beta, ply, moveStackIdx, false);
+                    thread.recursiveIID--;
+
+                    ttHit = tt_.probe(ttEntry, position.hash(), static_cast<Int32>(ply), static_cast<Int32>(position.halfmoves()));
+                    ttMove = ttEntry.move;
+                    noisyTTMove = ttMove != Move::NULL_MOVE && position.noisy(ttMove);
+                    ttPV = true;
+
+                    if (thread.recursiveIID > 0 && ttEntry.fdepth >= fdepth) { return ttEntry.score; }
+                }
+            }
 
             if (fdepth >= IIR_MIN_FDEPTH && !excluded && (PV_NODE || cutNode) &&
                 (!ttHit || (ttEntry.move != Move::NULL_MOVE && ttEntry.fdepth + IIR_TT_FDEPTH_OFFSET < fdepth))) {
