@@ -16,12 +16,11 @@ namespace Sift {
     public:
         static constexpr UInt16 NULL_MOVE = 0;
 
-        constexpr Move() noexcept : move_(NULL_MOVE) {}
+        constexpr Move() : move_(NULL_MOVE) {}
 
-        constexpr Move(UInt16 move) noexcept : move_(move) {}
+        constexpr Move(UInt16 move) : move_(move) {}
 
-        constexpr Move(Square from, Square to, MoveType type = MoveType::NORMAL, PieceType promotion = PieceType::NONE) noexcept :
-            move_(NULL_MOVE) {
+        constexpr Move(Square from, Square to, MoveType type = MoveType::NORMAL, PieceType promotion = PieceType::NONE) : move_(NULL_MOVE) {
             assert(from != Square::NONE && to != Square::NONE);
 
             const UInt16 typeBits = static_cast<UInt16>(type);
@@ -38,9 +37,9 @@ namespace Sift {
             move_ = static_cast<UInt16>(typeBits | promotionBits | fromBits | toBits);
         }
 
-        constexpr bool operator==(const Move& other) const noexcept { return move_ == other.move_; }
+        constexpr bool operator==(const Move& other) const { return move_ == other.move_; }
 
-        constexpr bool operator!=(const Move& other) const noexcept { return move_ != other.move_; }
+        constexpr bool operator!=(const Move& other) const { return move_ != other.move_; }
 
         constexpr explicit operator std::string() const {
             if (move_ == NULL_MOVE) { return "(none)"; }
@@ -60,20 +59,20 @@ namespace Sift {
             return fromString + toString + promotionString;
         }
 
-        constexpr Square from() const noexcept { return Square((move_ >> 6) & 0x3F); }
+        constexpr Square from() const { return Square((move_ >> 6) & 0x3F); }
 
-        constexpr Square to() const noexcept { return Square(move_ & 0x3F); }
+        constexpr Square to() const { return Square(move_ & 0x3F); }
 
-        constexpr MoveType type() const noexcept { return static_cast<MoveType>(move_ & (3 << 14)); }
+        constexpr MoveType type() const { return static_cast<MoveType>(move_ & (3 << 14)); }
 
-        constexpr PieceType promotion() const noexcept {
+        constexpr PieceType promotion() const {
             if (type() != MoveType::PROMOTION) { return PieceType::NONE; }
             return PieceType(((move_ >> 12) & 3) + PieceType(PieceType::KNIGHT));
         }
 
-        constexpr UInt16 fromTo() const noexcept { return move_ & 0xFFF; }
+        constexpr UInt16 fromTo() const { return move_ & 0xFFF; }
 
-        constexpr UInt16 internal() const noexcept { return move_; }
+        constexpr UInt16 internal() const { return move_; }
 
     private:
         UInt16 move_;
@@ -83,76 +82,76 @@ namespace Sift {
     public:
         static constexpr USize MAX_MOVES = 256;
 
-        constexpr Move& at(USize index) noexcept {
+        constexpr Move& at(USize index) {
             assert(index < size_);
             return moveList_[index];
         }
 
-        constexpr const Move& at(USize index) const noexcept {
+        constexpr const Move& at(USize index) const {
             assert(index < size_);
             return moveList_[index];
         }
 
-        constexpr Move& operator[](USize index) noexcept { return moveList_[index]; }
+        constexpr Move& operator[](USize index) { return moveList_[index]; }
 
-        constexpr const Move& operator[](USize index) const noexcept { return moveList_[index]; }
+        constexpr const Move& operator[](USize index) const { return moveList_[index]; }
 
-        constexpr Move& front() noexcept {
+        constexpr Move& front() {
             assert(size_ > 0);
             return moveList_[0];
         }
 
-        constexpr const Move& front() const noexcept {
+        constexpr const Move& front() const {
             assert(size_ > 0);
             return moveList_[0];
         }
 
-        constexpr Move& back() noexcept {
+        constexpr Move& back() {
             assert(size_ > 0);
             return moveList_[size_ - 1];
         }
 
-        constexpr const Move& back() const noexcept {
+        constexpr const Move& back() const {
             assert(size_ > 0);
             return moveList_[size_ - 1];
         }
 
-        constexpr Move* begin() noexcept { return &moveList_[0]; }
+        constexpr Move* begin() { return &moveList_[0]; }
 
-        constexpr const Move* begin() const noexcept { return &moveList_[0]; }
+        constexpr const Move* begin() const { return &moveList_[0]; }
 
-        constexpr Move* end() noexcept { return &moveList_[size_]; }
+        constexpr Move* end() { return &moveList_[size_]; }
 
-        constexpr const Move* end() const noexcept { return &moveList_[size_]; }
+        constexpr const Move* end() const { return &moveList_[size_]; }
 
-        constexpr void add(const Move& move) noexcept {
+        constexpr void add(const Move& move) {
             assert(size_ < MAX_MOVES);
             moveList_[size_++] = move;
         }
 
-        constexpr void add(Move&& move) noexcept {
+        constexpr void add(Move&& move) {
             assert(size_ < MAX_MOVES);
             moveList_[size_++] = std::move(move);
         }
 
-        constexpr void clear() noexcept { size_ = 0; }
+        constexpr void clear() { size_ = 0; }
 
-        constexpr USize size() const noexcept { return size_; }
+        constexpr USize size() const { return size_; }
 
-        constexpr bool empty() const noexcept { return size_ == 0; }
+        constexpr bool empty() const { return size_ == 0; }
 
         template<typename Function>
-        void sort(Function compare) noexcept {
+        void sort(Function compare) {
             std::stable_sort(moveList_.begin(), moveList_.begin() + size_, compare);
         }
 
-        constexpr USize find(Move move) const noexcept {
+        constexpr USize find(Move move) const {
             auto it = std::find(moveList_.begin(), moveList_.begin() + size_, move);
             return static_cast<USize>(it - moveList_.begin());
         }
 
         template<typename Function>
-        constexpr USize findIf(Function compare) const noexcept {
+        constexpr USize findIf(Function compare) const {
             auto it = std::find_if(moveList_.begin(), moveList_.begin() + size_, compare);
             if (it != moveList_.begin() + size_) { return static_cast<USize>(it - moveList_.begin()); }
             return size_;

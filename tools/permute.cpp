@@ -51,16 +51,16 @@ Int64 readSLEB128(std::istream& stream) {
     return static_cast<Int64>(result);
 }
 
-Float32 readFloat32(std::istream& stream) noexcept {
+Float32 readFloat32(std::istream& stream) {
     UInt32 value = static_cast<UInt32>(readULEB128(stream));
     Float32 result;
     std::memcpy(&result, &value, sizeof(Float32));
     return result;
 }
 
-Int16 readInt16(std::istream& stream) noexcept { return static_cast<Int16>(readSLEB128(stream)); }
+Int16 readInt16(std::istream& stream) { return static_cast<Int16>(readSLEB128(stream)); }
 
-Int8 readInt8(std::istream& stream) noexcept { return static_cast<Int8>(readSLEB128(stream)); }
+Int8 readInt8(std::istream& stream) { return static_cast<Int8>(readSLEB128(stream)); }
 
 void permuteWeights() {
     if constexpr (SIMD::PACK_REORDER) {

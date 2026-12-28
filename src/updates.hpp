@@ -34,7 +34,7 @@ namespace Sift {
         Array<Bitboard, 2> pawnsBefore = {};
         Array<Bitboard, 2> pawnsAfter = {};
 
-        constexpr void reset() noexcept {
+        constexpr void reset() {
             psqRefresh.fill(false);
             psqAddSize = 0;
             psqSubSize = 0;
@@ -43,47 +43,47 @@ namespace Sift {
             tiSubSize = 0;
         }
 
-        constexpr void setPSQRefresh(Color color) noexcept { psqRefresh[color.index()] = true; }
+        constexpr void setPSQRefresh(Color color) { psqRefresh[color.index()] = true; }
 
-        constexpr bool needsPSQRefresh(Color color) const noexcept { return psqRefresh[color.index()]; }
+        constexpr bool needsPSQRefresh(Color color) const { return psqRefresh[color.index()]; }
 
-        constexpr void addPSQFeature(PSQFeature feature) noexcept {
+        constexpr void addPSQFeature(PSQFeature feature) {
             assert(psqAddSize < 2);
             psqAdds[psqAddSize++] = feature;
         }
 
-        constexpr void subPSQFeature(PSQFeature feature) noexcept {
+        constexpr void subPSQFeature(PSQFeature feature) {
             assert(psqSubSize < 2);
             psqSubs[psqSubSize++] = feature;
         }
 
-        constexpr void setTIRefresh(Color color) noexcept { tiRefresh[color.index()] = true; };
+        constexpr void setTIRefresh(Color color) { tiRefresh[color.index()] = true; };
 
-        constexpr bool needsTIRefresh(Color color) const noexcept { return tiRefresh[color.index()]; }
+        constexpr bool needsTIRefresh(Color color) const { return tiRefresh[color.index()]; }
 
-        constexpr void addTIFeature(TIFeature feature) noexcept {
+        constexpr void addTIFeature(TIFeature feature) {
             assert(tiAddSize < 128);
             tiAdds[tiAddSize++] = feature;
         }
 
-        constexpr void subTIFeature(TIFeature feature) noexcept {
+        constexpr void subTIFeature(TIFeature feature) {
             assert(tiSubSize < 128);
             tiSubs[tiSubSize++] = feature;
         }
 
         template<typename Function>
-        inline void writeAddTIFeatures(Function func) noexcept {
+        inline void writeAddTIFeatures(Function func) {
             assert(tiAddSize + 16 <= 128);
             tiAddSize += func(&tiAdds[tiAddSize]);
         }
 
         template<typename Function>
-        inline void writeSubTIFeatures(Function func) noexcept {
+        inline void writeSubTIFeatures(Function func) {
             assert(tiSubSize + 16 <= 128);
             tiSubSize += func(&tiSubs[tiSubSize]);
         }
 
-        constexpr void setPawns(Bitboard whiteBefore, Bitboard blackBefore, Bitboard whiteAfter, Bitboard blackAfter) noexcept {
+        constexpr void setPawns(Bitboard whiteBefore, Bitboard blackBefore, Bitboard whiteAfter, Bitboard blackAfter) {
             pawnsBefore[0] = whiteBefore;
             pawnsBefore[1] = blackBefore;
             pawnsAfter[0] = whiteAfter;
@@ -95,34 +95,34 @@ namespace Sift {
     public:
         Updates& updates;
 
-        inline void kingMove(Color color, Square from, Square to) noexcept {
+        inline void kingMove(Color color, Square from, Square to) {
             if (Arch::needsRefresh(color, from, to)) { updates.setPSQRefresh(color); }
             if (Arch::needsMirror(from) != Arch::needsMirror(to)) { updates.setTIRefresh(color); }
         }
 
-        inline void addPiece(const Position& position, Piece piece, Square square) noexcept {
+        inline void addPiece(const Position& position, Piece piece, Square square) {
             updates.addPSQFeature(PSQFeature(piece, square));
             updateTIFeaturesOnChange<true>(position, piece, square);
         }
 
-        inline void removePiece(const Position& position, Piece piece, Square square) noexcept {
+        inline void removePiece(const Position& position, Piece piece, Square square) {
             updates.subPSQFeature(PSQFeature(piece, square));
             updateTIFeaturesOnChange<false>(position, piece, square);
         }
 
-        inline void transmutePiece(const Position& position, Piece fromPiece, Piece toPiece, Square square) noexcept {
+        inline void transmutePiece(const Position& position, Piece fromPiece, Piece toPiece, Square square) {
             updates.subPSQFeature(PSQFeature(fromPiece, square));
             updates.addPSQFeature(PSQFeature(toPiece, square));
             updateTIFeaturesOnTransmute(position, fromPiece, toPiece, square);
         }
 
-        inline void movePiece(const Position& position, Piece fromPiece, Piece toPiece, Square fromSquare, Square toSquare) noexcept {
+        inline void movePiece(const Position& position, Piece fromPiece, Piece toPiece, Square fromSquare, Square toSquare) {
             updates.subPSQFeature(PSQFeature(fromPiece, fromSquare));
             updates.addPSQFeature(PSQFeature(toPiece, toSquare));
             updateTIFeaturesOnMove(position, fromPiece, toPiece, fromSquare, toSquare);
         }
 
-        inline void pawnChanges(Bitboard whiteBefore, Bitboard blackBefore, Bitboard whiteAfter, Bitboard blackAfter) noexcept {
+        inline void pawnChanges(Bitboard whiteBefore, Bitboard blackBefore, Bitboard whiteAfter, Bitboard blackAfter) {
             updates.setPawns(whiteBefore, blackBefore, whiteAfter, blackAfter);
         }
 
@@ -136,8 +136,7 @@ namespace Sift {
         static_assert(offsetof(TIFeature, victimSq) == 3);
 
         template<bool ADD, bool OUTGOING>
-        FORCE_INLINE void pushDirectTIFeatures(const Vector& indices, const Vector& rays, BitRays bits, Piece piece,
-            Square square) noexcept {
+        FORCE_INLINE void pushDirectTIFeatures(const Vector& indices, const Vector& rays, BitRays bits, Piece piece, Square square) {
             const auto pair2Shuffle = _mm512_set_epi8(
                 // clang-format off
                 79, 15, 79, 15, 78, 14, 78, 14, 77, 13, 77, 13, 76, 12, 76, 12, 75, 11, 75, 11,
@@ -167,7 +166,7 @@ namespace Sift {
         }
 
         template<bool ADD>
-        FORCE_INLINE void pushXRayTIFeatures(const Vector& indices, const Vector& rays, BitRays sliders, BitRays victims) noexcept {
+        FORCE_INLINE void pushXRayTIFeatures(const Vector& indices, const Vector& rays, BitRays sliders, BitRays victims) {
             assert(std::popcount(sliders) == std::popcount(victims));
 
             const USize count = static_cast<USize>(std::popcount(victims));
@@ -198,7 +197,7 @@ namespace Sift {
 #else
 
         template<bool ADD, bool OUTGOING>
-        inline void pushDirectTIFeatures(const Vector& indices, const Vector& rays, BitRays bits, Piece piece, Square square) noexcept {
+        inline void pushDirectTIFeatures(const Vector& indices, const Vector& rays, BitRays bits, Piece piece, Square square) {
             Array<Piece, 64> pieces;
             Array<Square, 64> squares;
             std::memcpy(pieces.data(), &rays, sizeof(pieces));
@@ -223,7 +222,7 @@ namespace Sift {
         }
 
         template<bool ADD>
-        inline void pushXRayTIFeatures(const Vector& indices, const Vector& rays, BitRays sliders, BitRays victims) noexcept {
+        inline void pushXRayTIFeatures(const Vector& indices, const Vector& rays, BitRays sliders, BitRays victims) {
             Array<Piece, 64> pieces;
             Array<Square, 64> squares;
             std::memcpy(pieces.data(), &rays, sizeof(pieces));
@@ -251,7 +250,7 @@ namespace Sift {
 #endif
 
         template<bool ADD>
-        inline void updateTIFeaturesOnChange(const Position& position, Piece piece, Square square) noexcept {
+        inline void updateTIFeaturesOnChange(const Position& position, Piece piece, Square square) {
             const Permutation perm = Geometry::permutation(square);
             const auto [rays, bits] = Geometry::permuteMailbox(perm, position.mailbox());
             const BitRays closest = Geometry::closestOccupied(bits);
@@ -266,7 +265,7 @@ namespace Sift {
             pushXRayTIFeatures<ADD>(perm.indices, rays, incomingSliders & valid, victimMask & valid);
         }
 
-        inline void updateTIFeaturesOnTransmute(const Position& position, Piece oldPiece, Piece newPiece, Square square) noexcept {
+        inline void updateTIFeaturesOnTransmute(const Position& position, Piece oldPiece, Piece newPiece, Square square) {
             const Permutation perm = Geometry::permutation(square);
             const auto [rays, bits] = Geometry::permuteMailbox(perm, position.mailbox());
             const BitRays closest = Geometry::closestOccupied(bits);
@@ -280,8 +279,7 @@ namespace Sift {
             pushDirectTIFeatures<true, false>(perm.indices, rays, incomingAttackers, newPiece, square);
         }
 
-        inline void updateTIFeaturesOnMove(const Position& position, Piece fromPiece, Piece toPiece, Square fromSquare,
-            Square toSquare) noexcept {
+        inline void updateTIFeaturesOnMove(const Position& position, Piece fromPiece, Piece toPiece, Square fromSquare, Square toSquare) {
             const Permutation fromPerm = Geometry::permutation(fromSquare);
             const Permutation toPerm = Geometry::permutation(toSquare);
             const auto [fromRays, fromBits] = Geometry::permuteMailbox(fromPerm, position.mailbox(), toSquare);

@@ -33,37 +33,37 @@ namespace Sift {
         static constexpr FileEnum H = FileEnum::H;
         static constexpr FileEnum NONE = FileEnum::NONE;
 
-        constexpr File() noexcept : file_(FileEnum::NONE) {}
+        constexpr File() : file_(FileEnum::NONE) {}
 
-        constexpr File(FileEnum file) noexcept : file_(file) {}
+        constexpr File(FileEnum file) : file_(file) {}
 
-        constexpr File(UInt8 file) noexcept : file_(static_cast<FileEnum>(file)) { assert(file < 8); }
+        constexpr File(UInt8 file) : file_(static_cast<FileEnum>(file)) { assert(file < 8); }
 
-        constexpr File(std::string_view file) noexcept {
+        constexpr File(std::string_view file) {
             assert(file.size() == 1);
             assert(file[0] >= 'a' && file[0] <= 'h');
             file_ = static_cast<FileEnum>(file[0] - 'a');
         }
 
-        constexpr bool operator==(const File& other) const noexcept { return file_ == other.file_; }
+        constexpr bool operator==(const File& other) const { return file_ == other.file_; }
 
-        constexpr bool operator!=(const File& other) const noexcept { return file_ != other.file_; }
+        constexpr bool operator!=(const File& other) const { return file_ != other.file_; }
 
-        constexpr bool operator<(const File& other) const noexcept { return file_ < other.file_; }
+        constexpr bool operator<(const File& other) const { return file_ < other.file_; }
 
-        constexpr bool operator>(const File& other) const noexcept { return file_ > other.file_; }
+        constexpr bool operator>(const File& other) const { return file_ > other.file_; }
 
-        constexpr bool operator<=(const File& other) const noexcept { return file_ <= other.file_; }
+        constexpr bool operator<=(const File& other) const { return file_ <= other.file_; }
 
-        constexpr bool operator>=(const File& other) const noexcept { return file_ >= other.file_; }
+        constexpr bool operator>=(const File& other) const { return file_ >= other.file_; }
 
-        constexpr operator UInt8() const noexcept { return static_cast<UInt8>(file_); }
+        constexpr operator UInt8() const { return static_cast<UInt8>(file_); }
 
-        constexpr explicit operator std::string() const noexcept { return std::string(1, static_cast<char>(file_) + 'a'); }
+        constexpr explicit operator std::string() const { return std::string(1, static_cast<char>(file_) + 'a'); }
 
-        constexpr UInt8 index() const noexcept { return static_cast<UInt8>(file_); }
+        constexpr UInt8 index() const { return static_cast<UInt8>(file_); }
 
-        constexpr FileEnum internal() const noexcept { return file_; }
+        constexpr FileEnum internal() const { return file_; }
 
     private:
         FileEnum file_;
@@ -83,47 +83,47 @@ namespace Sift {
         static constexpr RankEnum EIGHTH = RankEnum::EIGHTH;
         static constexpr RankEnum NONE = RankEnum::NONE;
 
-        constexpr Rank() noexcept : rank_(RankEnum::NONE) {}
+        constexpr Rank() : rank_(RankEnum::NONE) {}
 
-        constexpr Rank(RankEnum rank) noexcept : rank_(rank) {}
+        constexpr Rank(RankEnum rank) : rank_(rank) {}
 
-        constexpr Rank(UInt8 rank) noexcept : rank_(static_cast<RankEnum>(rank)) { assert(rank < 8); }
+        constexpr Rank(UInt8 rank) : rank_(static_cast<RankEnum>(rank)) { assert(rank < 8); }
 
-        constexpr Rank(RankEnum rank, Color color) noexcept : rank_(rank) {
+        constexpr Rank(RankEnum rank, Color color) : rank_(rank) {
             assert(color != Color::NONE);
             rank_ = static_cast<RankEnum>(static_cast<UInt8>(rank_) ^ (static_cast<UInt8>(color) * 7));
         }
 
-        constexpr Rank(std::string_view rank) noexcept {
+        constexpr Rank(std::string_view rank) {
             assert(rank.size() == 1);
             assert(rank[0] >= '1' && rank[0] <= '8');
             rank_ = static_cast<RankEnum>(rank[0] - '1');
         }
 
-        constexpr bool operator==(const Rank& other) const noexcept { return rank_ == other.rank_; }
+        constexpr bool operator==(const Rank& other) const { return rank_ == other.rank_; }
 
-        constexpr bool operator!=(const Rank& other) const noexcept { return rank_ != other.rank_; }
+        constexpr bool operator!=(const Rank& other) const { return rank_ != other.rank_; }
 
-        constexpr bool operator<(const Rank& other) const noexcept { return rank_ < other.rank_; }
+        constexpr bool operator<(const Rank& other) const { return rank_ < other.rank_; }
 
-        constexpr bool operator>(const Rank& other) const noexcept { return rank_ > other.rank_; }
+        constexpr bool operator>(const Rank& other) const { return rank_ > other.rank_; }
 
-        constexpr bool operator<=(const Rank& other) const noexcept { return rank_ <= other.rank_; }
+        constexpr bool operator<=(const Rank& other) const { return rank_ <= other.rank_; }
 
-        constexpr bool operator>=(const Rank& other) const noexcept { return rank_ >= other.rank_; }
+        constexpr bool operator>=(const Rank& other) const { return rank_ >= other.rank_; }
 
-        constexpr operator UInt8() const noexcept { return static_cast<UInt8>(rank_); }
+        constexpr operator UInt8() const { return static_cast<UInt8>(rank_); }
 
-        constexpr explicit operator std::string() const noexcept { return std::string(1, static_cast<char>(rank_) + '1'); }
+        constexpr explicit operator std::string() const { return std::string(1, static_cast<char>(rank_) + '1'); }
 
-        constexpr bool backRank(Color color) const noexcept {
+        constexpr bool backRank(Color color) const {
             assert(color != Color::NONE);
             return static_cast<UInt8>(rank_) == (static_cast<UInt8>(color) * 7);
         };
 
-        constexpr UInt8 index() const noexcept { return static_cast<UInt8>(rank_); }
+        constexpr UInt8 index() const { return static_cast<UInt8>(rank_); }
 
-        constexpr RankEnum internal() const noexcept { return rank_; }
+        constexpr RankEnum internal() const { return rank_; }
 
     private:
         RankEnum rank_;
@@ -153,32 +153,32 @@ namespace Sift {
         static constexpr DirectionEnum NORTH_WEST = DirectionEnum::NORTH_WEST;
         static constexpr DirectionEnum NONE = DirectionEnum::NONE;
 
-        constexpr Direction() noexcept : direction_(DirectionEnum::NONE) {}
+        constexpr Direction() : direction_(DirectionEnum::NONE) {}
 
-        constexpr Direction(DirectionEnum direction) noexcept : direction_(direction) {}
+        constexpr Direction(DirectionEnum direction) : direction_(direction) {}
 
-        constexpr Direction(Int8 direction) noexcept : direction_(static_cast<DirectionEnum>(direction)) {
+        constexpr Direction(Int8 direction) : direction_(static_cast<DirectionEnum>(direction)) {
             assert(direction == 8 || direction == 1 || direction == -8 || direction == -1 || direction == 9 || direction == -7 ||
                    direction == -9 || direction == 7 || direction == 0);
         }
 
-        constexpr Direction(DirectionEnum direction, Color color) noexcept : direction_(direction) {
+        constexpr Direction(DirectionEnum direction, Color color) : direction_(direction) {
             assert(color != Color::NONE);
             if (color == Color::BLACK) { direction_ = static_cast<DirectionEnum>(-static_cast<Int8>(direction_)); }
         }
 
-        constexpr bool operator==(const Direction& other) const noexcept { return direction_ == other.direction_; }
+        constexpr bool operator==(const Direction& other) const { return direction_ == other.direction_; }
 
-        constexpr bool operator!=(const Direction& other) const noexcept { return direction_ != other.direction_; }
+        constexpr bool operator!=(const Direction& other) const { return direction_ != other.direction_; }
 
-        constexpr Direction operator-() const noexcept {
+        constexpr Direction operator-() const {
             assert(direction_ != DirectionEnum::NONE);
             return Direction(static_cast<DirectionEnum>(-static_cast<Int8>(direction_)));
         }
 
-        constexpr operator Int8() const noexcept { return static_cast<Int8>(direction_); }
+        constexpr operator Int8() const { return static_cast<Int8>(direction_); }
 
-        constexpr DirectionEnum internal() const noexcept { return direction_; }
+        constexpr DirectionEnum internal() const { return direction_; }
 
     private:
         DirectionEnum direction_;
@@ -210,23 +210,23 @@ namespace Sift {
         SQUARE_DECLARE_RANK(8);
         static constexpr SquareEnum NONE = SquareEnum::NONE;
 
-        constexpr Square() noexcept : square_(SquareEnum::NONE) {}
+        constexpr Square() : square_(SquareEnum::NONE) {}
 
-        constexpr Square(SquareEnum square) noexcept : square_(square) {}
+        constexpr Square(SquareEnum square) : square_(square) {}
 
-        constexpr Square(UInt8 index) noexcept : square_(static_cast<SquareEnum>(index)) { assert(index < 64); }
+        constexpr Square(UInt8 index) : square_(static_cast<SquareEnum>(index)) { assert(index < 64); }
 
-        constexpr Square(File file, Rank rank) noexcept : square_(SquareEnum::NONE) {
+        constexpr Square(File file, Rank rank) : square_(SquareEnum::NONE) {
             assert(file != File::NONE && rank != Rank::NONE);
             square_ = static_cast<SquareEnum>(rank * 8 + file);
         }
 
-        constexpr Square(SquareEnum square, Color color) noexcept : square_(square) {
+        constexpr Square(SquareEnum square, Color color) : square_(square) {
             assert(color != Color::NONE);
             square_ = static_cast<SquareEnum>(static_cast<UInt8>(square) ^ (static_cast<UInt8>(color) * 56));
         }
 
-        constexpr Square(std::string_view square) noexcept : square_(SquareEnum::NONE) {
+        constexpr Square(std::string_view square) : square_(SquareEnum::NONE) {
             assert(square.size() == 2);
             const char fileChar = square[0];
             const char rankChar = square[1];
@@ -235,30 +235,30 @@ namespace Sift {
             square_ = static_cast<SquareEnum>((rankChar - '1') * 8 + (fileChar - 'a'));
         }
 
-        constexpr bool operator==(const Square& other) const noexcept { return square_ == other.square_; }
+        constexpr bool operator==(const Square& other) const { return square_ == other.square_; }
 
-        constexpr bool operator!=(const Square& other) const noexcept { return square_ != other.square_; }
+        constexpr bool operator!=(const Square& other) const { return square_ != other.square_; }
 
-        constexpr bool operator<(const Square& other) const noexcept { return square_ < other.square_; }
+        constexpr bool operator<(const Square& other) const { return square_ < other.square_; }
 
-        constexpr bool operator>(const Square& other) const noexcept { return square_ > other.square_; }
+        constexpr bool operator>(const Square& other) const { return square_ > other.square_; }
 
-        constexpr bool operator<=(const Square& other) const noexcept { return square_ <= other.square_; }
+        constexpr bool operator<=(const Square& other) const { return square_ <= other.square_; }
 
-        constexpr bool operator>=(const Square& other) const noexcept { return square_ >= other.square_; }
+        constexpr bool operator>=(const Square& other) const { return square_ >= other.square_; }
 
-        constexpr operator UInt8() const noexcept { return static_cast<UInt8>(square_); }
+        constexpr operator UInt8() const { return static_cast<UInt8>(square_); }
 
-        constexpr explicit operator std::string() const noexcept {
+        constexpr explicit operator std::string() const {
             if (square_ == SquareEnum::NONE) { return ""; }
             const char fileChar = static_cast<char>(file()) + 'a';
             const char rankChar = static_cast<char>(rank()) + '1';
             return std::string{fileChar, rankChar};
         }
 
-        constexpr Square operator^(const Square& other) const noexcept { return Square(static_cast<SquareEnum>(index() ^ other.index())); }
+        constexpr Square operator^(const Square& other) const { return Square(static_cast<SquareEnum>(index() ^ other.index())); }
 
-        constexpr Square operator+(Direction direction) const noexcept {
+        constexpr Square operator+(Direction direction) const {
             assert(square_ != SquareEnum::NONE);
             assert(direction != Direction::NONE);
             const Int32 newIndex = static_cast<Int32>(index()) + static_cast<Int32>(direction);
@@ -266,87 +266,87 @@ namespace Sift {
             return Square(static_cast<SquareEnum>(newIndex));
         }
 
-        constexpr Square operator-(Direction direction) const noexcept { return *this + (-direction); }
+        constexpr Square operator-(Direction direction) const { return *this + (-direction); }
 
-        constexpr Square& flip() noexcept {
+        constexpr Square& flip() {
             assert(square_ != SquareEnum::NONE);
             square_ = static_cast<SquareEnum>(index() ^ 56);
             return *this;
         }
 
-        constexpr Square flipped() const noexcept {
+        constexpr Square flipped() const {
             assert(square_ != SquareEnum::NONE);
             return Square(static_cast<SquareEnum>(index() ^ 56));
         }
 
-        constexpr Square& mirror() noexcept {
+        constexpr Square& mirror() {
             assert(square_ != SquareEnum::NONE);
             square_ = static_cast<SquareEnum>(index() ^ 7);
             return *this;
         }
 
-        constexpr Square mirrored() const noexcept {
+        constexpr Square mirrored() const {
             assert(square_ != SquareEnum::NONE);
             return Square(static_cast<SquareEnum>(index() ^ 7));
         }
 
-        constexpr File file() const noexcept {
+        constexpr File file() const {
             assert(square_ != SquareEnum::NONE);
             return File(index() % 8);
         }
 
-        constexpr Rank rank() const noexcept {
+        constexpr Rank rank() const {
             assert(square_ != SquareEnum::NONE);
             return Rank(index() / 8);
         }
 
-        constexpr bool backRank(Color color) const noexcept {
+        constexpr bool backRank(Color color) const {
             assert(color != Color::NONE);
             return (color == Color::WHITE) ? (rank() == Rank::FIRST) : (rank() == Rank::EIGHTH);
         }
 
-        static constexpr bool sameColor(Square square1, Square square2) noexcept {
+        static constexpr bool sameColor(Square square1, Square square2) {
             assert(square1 != Square::NONE && square2 != Square::NONE);
             return ((9 * (square1 ^ square2).index()) & 8) == 0;
         }
 
-        static constexpr UInt8 indexDistance(Square square1, Square square2) noexcept {
+        static constexpr UInt8 indexDistance(Square square1, Square square2) {
             assert(square1 != Square::NONE && square2 != Square::NONE);
             return static_cast<UInt8>(std::abs(square1.index() - square2.index()));
         }
 
-        static constexpr Int32 rankDistance(Square square1, Square square2) noexcept {
+        static constexpr Int32 rankDistance(Square square1, Square square2) {
             assert(square1 != Square::NONE && square2 != Square::NONE);
             Int32 distance = static_cast<Int32>(square1.rank()) - static_cast<Int32>(square2.rank());
             if (distance < 0) { distance = -distance; }
             return distance;
         }
 
-        static constexpr Int32 fileDistance(Square square1, Square square2) noexcept {
+        static constexpr Int32 fileDistance(Square square1, Square square2) {
             assert(square1 != Square::NONE && square2 != Square::NONE);
             Int32 distance = static_cast<Int32>(square1.file()) - static_cast<Int32>(square2.file());
             if (distance < 0) { distance = -distance; }
             return distance;
         }
 
-        static constexpr Int32 chebyshevDistance(Square square1, Square square2) noexcept {
+        static constexpr Int32 chebyshevDistance(Square square1, Square square2) {
             assert(square1 != Square::NONE && square2 != Square::NONE);
             return std::max(rankDistance(square1, square2), fileDistance(square1, square2));
         }
 
-        static constexpr Int32 manhattanDistance(Square square1, Square square2) noexcept {
+        static constexpr Int32 manhattanDistance(Square square1, Square square2) {
             assert(square1 != Square::NONE && square2 != Square::NONE);
             return rankDistance(square1, square2) + fileDistance(square1, square2);
         }
 
-        constexpr Square enPassant() const noexcept {
+        constexpr Square enPassant() const {
             assert(rank() == Rank::THIRD || rank() == Rank::FOURTH || rank() == Rank::FIFTH || rank() == Rank::SIXTH);
             return Square(index() ^ 8);
         }
 
-        constexpr UInt8 index() const noexcept { return static_cast<UInt8>(square_); }
+        constexpr UInt8 index() const { return static_cast<UInt8>(square_); }
 
-        constexpr SquareEnum internal() const noexcept { return square_; }
+        constexpr SquareEnum internal() const { return square_; }
 
     private:
         SquareEnum square_;

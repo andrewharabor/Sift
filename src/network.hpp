@@ -36,7 +36,7 @@ namespace Sift {
 
         inline Int32 forward(const Position& position, std::span<const Int16, ACC_SIZE> friendlyPSQInputs,
             std::span<const Int16, ACC_SIZE> enemyPSQInputs, std::span<const Int16, ACC_SIZE> friendlyThreatInputs,
-            std::span<const Int16, ACC_SIZE> enemyThreatInputs) const noexcept {
+            std::span<const Int16, ACC_SIZE> enemyThreatInputs) const {
             const USize pieceCount = position.occupied().count();
 
             const USize outputBucket = Arch::outputBucket(pieceCount);
@@ -61,17 +61,17 @@ namespace Sift {
             return (cutoff * scale + (score - cutoff) * Arch::SLOPE) / 1024;
         }
 
-        constexpr const Int16* ftPSQWeightPtr(USize featureIdx) const noexcept { return &ftPSQWeights[featureIdx * ACC_SIZE]; }
+        constexpr const Int16* ftPSQWeightPtr(USize featureIdx) const { return &ftPSQWeights[featureIdx * ACC_SIZE]; }
 
-        constexpr const Int8* ftThreatWeightPtr(USize featureIdx) const noexcept { return &ftThreatWeights[featureIdx * ACC_SIZE]; }
+        constexpr const Int8* ftThreatWeightPtr(USize featureIdx) const { return &ftThreatWeights[featureIdx * ACC_SIZE]; }
 
-        inline bool load(ByteReader& reader) noexcept {
+        inline bool load(ByteReader& reader) {
             return reader.load(ftPSQWeights) && reader.load(ftThreatWeights) && reader.load(ftBiases) && reader.load(l1Weights) &&
                    reader.load(l1Biases) && reader.load(l2Weights) && reader.load(l2Biases) && reader.load(l3Weights) &&
                    reader.load(l3Biases);
         }
 
-        static constexpr USize byteSize() noexcept {
+        static constexpr USize byteSize() {
             return sizeof(Int16) * FT_PSQ_WEIGHT_SIZE + sizeof(Int8) * FT_THREAT_WEIGHT_SIZE + sizeof(Int16) * FT_BIAS_SIZE +
                    sizeof(Int8) * L1_WEIGHT_SIZE + sizeof(Int32) * L1_BIAS_SIZE + sizeof(Int32) * L2_WEIGHT_SIZE +
                    sizeof(Int32) * L2_BIAS_SIZE + sizeof(Int32) * L3_WEIGHT_SIZE + sizeof(Int32) * L3_BIAS_SIZE;
@@ -90,7 +90,7 @@ namespace Sift {
         FORCE_INLINE void activateFT(std::span<const Int16, Arch::L1_SIZE> friendlyPSQInputs,
             std::span<const Int16, Arch::L1_SIZE> enemyPSQInputs, std::span<const Int16, Arch::L1_SIZE> friendlyThreatInputs,
             std::span<const Int16, Arch::L1_SIZE> enemyThreatInputs, std::span<UInt8, Arch::L1_SIZE> outputs,
-            SparseIterator& sparseIter) const noexcept {
+            SparseIterator& sparseIter) const {
             const VecInt16 zero = SIMD::zeroInt16();
             const VecInt16 quant = SIMD::setInt16(Arch::FT_QUANT);
 
@@ -138,7 +138,7 @@ namespace Sift {
         }
 
         FORCE_INLINE void forwardL1(std::span<const UInt8, Arch::L1_SIZE> inputs, std::span<Float32, Arch::L2_FULL_SIZE> outputs,
-            const SparseIterator& sparseIter, USize bucket) const noexcept {
+            const SparseIterator& sparseIter, USize bucket) const {
             const USize weightOffset = bucket * Arch::L1_SIZE * Arch::L2_SIZE;
             const USize biasOffset = bucket * Arch::L2_SIZE;
 
@@ -169,7 +169,7 @@ namespace Sift {
         }
 
         FORCE_INLINE void forwardL2(std::span<const Float32, Arch::L2_FULL_SIZE> inputs, std::span<Float32, Arch::L3_SIZE> outputs,
-            USize bucket) const noexcept {
+            USize bucket) const {
             const USize weightOffset = bucket * Arch::L2_FULL_SIZE * Arch::L3_SIZE;
             const USize biasOffset = bucket * Arch::L3_SIZE;
 
@@ -193,7 +193,7 @@ namespace Sift {
         }
 
         FORCE_INLINE void forwardL3(std::span<const Float32, Arch::L2_FULL_SIZE> skippedInputs,
-            std::span<const Float32, Arch::L3_SIZE> inputs, Float32& output, USize bucket) const noexcept {
+            std::span<const Float32, Arch::L3_SIZE> inputs, Float32& output, USize bucket) const {
             const USize weightOffset = bucket * (Arch::L3_SIZE + Arch::L2_FULL_SIZE);
             const USize biasOffset = bucket;
 

@@ -16,7 +16,7 @@ namespace Sift {
         Piece piece;
         Square square;
 
-        constexpr USize index(Color color, Square kingSquare) const noexcept {
+        constexpr USize index(Color color, Square kingSquare) const {
             assert(piece != Piece::NONE);
             assert(square != Square::NONE);
             assert(color != Color::NONE);
@@ -37,7 +37,7 @@ namespace Sift {
         Piece victim;
         Square victimSq;
 
-        constexpr Int64 index(Color color, Square kingSquare) const noexcept {
+        constexpr Int64 index(Color color, Square kingSquare) const {
             assert(attacker != Piece::NONE);
             assert(attackerSq != Square::NONE);
             assert(victim != Piece::NONE);
@@ -73,7 +73,7 @@ namespace Sift {
 
         static constexpr Array<Int64, 6> PIECE_TARGET_COUNT = {4, 10, 8, 8, 10, 0};
 
-        static inline Array<Int64, 64, 64> pieceIndices(Piece piece) noexcept {
+        static inline Array<Int64, 64, 64> pieceIndices(Piece piece) {
             Attacks::init();
             Array<Int64, 64, 64> indices = {};
             for (UInt8 i = 0; i < 64; i++) {
@@ -165,7 +165,7 @@ namespace Sift {
             return masks;
         }();
 
-        constexpr UInt16 index(Color color, Square kingSquare) const noexcept {
+        constexpr UInt16 index(Color color, Square kingSquare) const {
             assert(squareA != Square::NONE);
             assert(colorA != Color::NONE);
             assert(squareB != Square::NONE);
@@ -181,7 +181,7 @@ namespace Sift {
         }
 
     private:
-        static constexpr UInt16 pawnID(Color color, Square kingSquare, Color pawnColor, Square pawnSquare) noexcept {
+        static constexpr UInt16 pawnID(Color color, Square kingSquare, Color pawnColor, Square pawnSquare) {
             assert(color != Color::NONE);
             assert(kingSquare != Square::NONE);
             assert(pawnColor != Color::NONE);

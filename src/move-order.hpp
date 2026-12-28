@@ -47,7 +47,7 @@ namespace Sift {
     class MoveOrder {
     public:
         static inline MoveOrder search(MoveList& moves, const Position& position, const History& history,
-            std::span<const HistoryStackEntry> histStack, Move ttMove, USize ply) noexcept {
+            std::span<const HistoryStackEntry> histStack, Move ttMove, USize ply) {
             return MoveOrder(MoveOrderStage::TT, moves, position, history, histStack, ttMove, ply);
         }
 
@@ -59,11 +59,11 @@ namespace Sift {
         }
 
         static inline MoveOrder probcut(MoveList& moves, const Position& position, const History& history,
-            std::span<const HistoryStackEntry> histStack, Move ttMove, USize ply) noexcept {
+            std::span<const HistoryStackEntry> histStack, Move ttMove, USize ply) {
             return MoveOrder(MoveOrderStage::PROBCUT_TT, moves, position, history, histStack, ttMove, ply);
         }
 
-        Move next() noexcept {
+        Move next() {
             if (stage_ == MoveOrderStage::TT) {
                 ++stage_;
 
@@ -208,9 +208,9 @@ namespace Sift {
             return Move::NULL_MOVE;
         }
 
-        constexpr void skipQuiets() noexcept { skipQuiets_ = true; }
+        constexpr void skipQuiets() { skipQuiets_ = true; }
 
-        constexpr MoveOrderStage stage() const noexcept { return stage_; }
+        constexpr MoveOrderStage stage() const { return stage_; }
 
     private:
         MoveOrderStage stage_;
@@ -233,7 +233,7 @@ namespace Sift {
         bool skipQuiets_;
 
         explicit MoveOrder(MoveOrderStage initialStage, MoveList& moves, const Position& position, const History& history,
-            std::span<const HistoryStackEntry> histStack, Move ttMove, USize ply) noexcept :
+            std::span<const HistoryStackEntry> histStack, Move ttMove, USize ply) :
             stage_(initialStage),
             moves_(moves),
             position_(position),
@@ -248,7 +248,7 @@ namespace Sift {
             moves_.clear();
         }
 
-        USize findNext() noexcept {
+        USize findNext() {
             USize best = idx_;
             for (USize i = idx_ + 1; i < end_; i++) {
                 if (moveScores_[i] > moveScores_[best]) { best = i; }
@@ -263,7 +263,7 @@ namespace Sift {
         }
 
         template<bool SORT>
-        inline Move selectNext() noexcept {
+        inline Move selectNext() {
             while (idx_ < end_) {
                 const USize i = (SORT) ? findNext() : idx_++;
                 const Move move = moves_[i];
@@ -272,7 +272,7 @@ namespace Sift {
             return Move::NULL_MOVE;
         }
 
-        constexpr void scoreNoisies() noexcept {
+        constexpr void scoreNoisies() {
             for (USize i = idx_; i < end_; i++) {
                 const Move move = moves_[i];
                 Int32& score = moveScores_[i];
@@ -285,7 +285,7 @@ namespace Sift {
             }
         }
 
-        constexpr void scoreQuiets() noexcept {
+        constexpr void scoreQuiets() {
             for (USize i = idx_; i < end_; i++) {
                 const Move move = moves_[i];
                 Int32& score = moveScores_[i];
@@ -296,7 +296,7 @@ namespace Sift {
             }
         }
 
-        bool badNoisy(Move move, Int32 score) noexcept {
+        bool badNoisy(Move move, Int32 score) {
             const Int32 margin = -score * MOVE_ORDER_GOOD_NOISY_MARGIN_SCORE_SCALE / 1024 + MOVE_ORDER_GOOD_NOISY_MARGIN_OFFSET;
             return !position_.see(move, margin);
         }

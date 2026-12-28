@@ -33,7 +33,7 @@ namespace Sift {
     public:
         using Callback = std::function<void(const Option&)>;
 
-        Option() noexcept : type_(OptionType::NONE), name_(), id_(), data_(), callback_() {}
+        Option() : type_(OptionType::NONE), name_(), id_(), data_(), callback_() {}
 
         Option(std::string_view name, CheckOption data, Callback callback) :
             type_(OptionType::CHECK), name_(name), id_(name), data_(std::in_place_type<CheckOption>, data), callback_(std::move(callback)) {
@@ -59,11 +59,11 @@ namespace Sift {
             Utils::stringToLower(id_);
         }
 
-        constexpr OptionType type() const noexcept { return type_; }
+        constexpr OptionType type() const { return type_; }
 
-        constexpr const std::string& name() const noexcept { return name_; }
+        constexpr const std::string& name() const { return name_; }
 
-        constexpr const std::string& id() const noexcept { return id_; }
+        constexpr const std::string& id() const { return id_; }
 
         void setCheck(bool value) {
             assert(type_ == OptionType::CHECK);
@@ -94,22 +94,22 @@ namespace Sift {
             callback_(*this);
         }
 
-        constexpr bool checkValue() const noexcept {
+        constexpr bool checkValue() const {
             assert(type_ == OptionType::CHECK);
             return std::get<CheckOption>(data_).value;
         }
 
-        constexpr Int64 spinValue() const noexcept {
+        constexpr Int64 spinValue() const {
             assert(type_ == OptionType::SPIN);
             return std::get<SpinOption>(data_).value;
         }
 
-        constexpr SpinOption spinData() const noexcept {
+        constexpr SpinOption spinData() const {
             assert(type_ == OptionType::SPIN);
             return std::get<SpinOption>(data_);
         }
 
-        constexpr const std::string& stringValue() const noexcept {
+        constexpr const std::string& stringValue() const {
             assert(type_ == OptionType::STRING);
             return std::get<StringOption>(data_).value;
         }
@@ -160,17 +160,17 @@ namespace Sift {
 
         static constexpr bool DEFAULT_SHOW_CURR_MOVE = true;
 
-        constexpr OptionList() noexcept : options_() {}
+        constexpr OptionList() : options_() {}
 
-        constexpr std::vector<Option>::iterator begin() noexcept { return options_.begin(); }
+        constexpr std::vector<Option>::iterator begin() { return options_.begin(); }
 
-        constexpr std::vector<Option>::const_iterator begin() const noexcept { return options_.begin(); }
+        constexpr std::vector<Option>::const_iterator begin() const { return options_.begin(); }
 
-        constexpr std::vector<Option>::iterator end() noexcept { return options_.end(); }
+        constexpr std::vector<Option>::iterator end() { return options_.end(); }
 
-        constexpr std::vector<Option>::const_iterator end() const noexcept { return options_.end(); }
+        constexpr std::vector<Option>::const_iterator end() const { return options_.end(); }
 
-        Option& operator[](const std::string& name) noexcept {
+        Option& operator[](const std::string& name) {
             std::string id = name;
             Utils::stringToLower(id);
             auto it = std::find_if(options_.begin(), options_.end(), [&id](const Option& option) { return option.id() == id; });
@@ -178,7 +178,7 @@ namespace Sift {
             return *it;
         }
 
-        bool has(const std::string& name) noexcept {
+        bool has(const std::string& name) {
             std::string id = name;
             Utils::stringToLower(id);
             auto it = std::find_if(options_.begin(), options_.end(), [&id](const Option& option) { return option.id() == id; });

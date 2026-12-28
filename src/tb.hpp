@@ -15,7 +15,7 @@
 namespace Sift {
     class TB {
     public:
-        static std::pair<GameResult, bool> probeDTZ(Position& position, std::span<RootMove> rootMoves) noexcept {
+        static std::pair<GameResult, bool> probeDTZ(Position& position, std::span<RootMove> rootMoves) {
             const auto convertMove = [](auto tbMove) {
                 static constexpr Array<PieceType, 5> PROMOTION = {
                     PieceType::NONE,
@@ -113,7 +113,7 @@ namespace Sift {
             return std::make_pair(rootMoves[0].tbResult, dtz);
         }
 
-        static GameResult probeWDL(const Position& position) noexcept {
+        static GameResult probeWDL(const Position& position) {
             const Square enPassantSq = position.enPassantSquare();
             const auto result = tb_probe_wdl(position.friendly(Color::WHITE).bits(), position.friendly(Color::BLACK).bits(),
                 position.pieces(PieceType::KING).bits(), position.pieces(PieceType::QUEEN).bits(), position.pieces(PieceType::ROOK).bits(),
@@ -131,11 +131,11 @@ namespace Sift {
             return GameResult::DRAW;
         }
 
-        static void init(std::string_view path) noexcept {
+        static void init(std::string_view path) {
             if (tb_init(std::string(path).c_str()) && TB_LARGEST != 0) { loaded_ = true; }
         }
 
-        static void cleanUp() noexcept {
+        static void cleanUp() {
             if (loaded_) {
                 tb_free();
                 loaded_ = false;

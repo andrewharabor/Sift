@@ -89,9 +89,9 @@ namespace Sift {
         Int32 tbRangeMin = Score::MIN;
         Int32 tbRangeMax = Score::MAX;
 
-        constexpr RootMove(Move move) noexcept : move(move) {}
+        constexpr RootMove(Move move) : move(move) {}
 
-        inline void updateTBData(GameResult result, Int32 rank) noexcept {
+        inline void updateTBData(GameResult result, Int32 rank) {
             assert(result != GameResult::NONE);
 
             tbResult = result;
@@ -161,7 +161,7 @@ namespace Sift {
         Thread(const Thread&) = delete;
         Thread& operator=(const Thread&) = delete;
 
-        void reset() noexcept {
+        void reset() {
             nodes.store(0, std::memory_order_relaxed);
             tbHits.store(0, std::memory_order_relaxed);
 
@@ -204,21 +204,21 @@ namespace Sift {
             }
         }
 
-        constexpr bool main() const noexcept { return id == 0; }
+        constexpr bool main() const { return id == 0; }
 
-        void start() noexcept {
+        void start() {
             mutex.lock();
             flag = ThreadFlag::START;
             mutex.unlock();
             condition.notify_one();
         }
 
-        void wait() noexcept {
+        void wait() {
             std::unique_lock<std::mutex> lock(mutex);
             condition.wait(lock, [this] { return flag == ThreadFlag::IDLE; });
         }
 
-        void join() noexcept {
+        void join() {
             mutex.lock();
             flag = ThreadFlag::STOP;
             mutex.unlock();
@@ -255,12 +255,12 @@ namespace Sift {
 
         const RootMove& bestMove() const { return rootMoves[0]; }
 
-        UInt64 loadNodes() const noexcept { return nodes.load(std::memory_order_relaxed); }
+        UInt64 loadNodes() const { return nodes.load(std::memory_order_relaxed); }
 
-        void incNodes() noexcept { nodes.store(loadNodes() + 1, std::memory_order_relaxed); }
+        void incNodes() { nodes.store(loadNodes() + 1, std::memory_order_relaxed); }
 
-        UInt64 loadTBHits() const noexcept { return tbHits.load(std::memory_order_relaxed); }
+        UInt64 loadTBHits() const { return tbHits.load(std::memory_order_relaxed); }
 
-        void incTBHits() noexcept { tbHits.store(loadTBHits() + 1, std::memory_order_relaxed); }
+        void incTBHits() { tbHits.store(loadTBHits() + 1, std::memory_order_relaxed); }
     };
 }

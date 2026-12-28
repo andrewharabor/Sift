@@ -19,19 +19,19 @@ namespace Sift {
         alignas(SIMD::ALIGNMENT) Array<Int16, 2, Network::ACC_SIZE> data_;
 
     public:
-        Accumulator() noexcept : data_() {}
+        Accumulator() : data_() {}
 
-        inline std::span<const Int16, Network::ACC_SIZE> data(Color color) const noexcept {
+        inline std::span<const Int16, Network::ACC_SIZE> data(Color color) const {
             assert(color != Color::NONE);
             return data_[color.index()];
         }
 
-        inline std::span<Int16, Network::ACC_SIZE> data(Color color) noexcept {
+        inline std::span<Int16, Network::ACC_SIZE> data(Color color) {
             assert(color != Color::NONE);
             return data_[color.index()];
         }
 
-        inline void init(std::span<const Int16, Network::FT_BIAS_SIZE> biases) noexcept {
+        inline void init(std::span<const Int16, Network::FT_BIAS_SIZE> biases) {
             std::ranges::copy(biases, data_[0].begin());
             std::ranges::copy(biases, data_[1].begin());
         }
@@ -39,7 +39,7 @@ namespace Sift {
         inline void copy(Color color, const Accumulator& other) { std::ranges::copy(other.data(color), data_[color.index()].begin()); }
 
         inline void sub1Add1From(const Accumulator& acc, std::span<const Int16, Network::FT_PSQ_WEIGHT_SIZE> weights, Color color,
-            USize sub, USize add) noexcept {
+            USize sub, USize add) {
             assert(color != Color::NONE);
             assert(sub < Network::PSQ_INPUT_SIZE);
             assert(add < Network::PSQ_INPUT_SIZE);
@@ -56,7 +56,7 @@ namespace Sift {
         }
 
         inline void sub2Add1From(const Accumulator& acc, std::span<const Int16, Network::FT_PSQ_WEIGHT_SIZE> weights, Color color,
-            USize sub1, USize sub2, USize add) noexcept {
+            USize sub1, USize sub2, USize add) {
             assert(color != Color::NONE);
             assert(sub1 < Network::PSQ_INPUT_SIZE);
             assert(sub2 < Network::PSQ_INPUT_SIZE);
@@ -78,7 +78,7 @@ namespace Sift {
         }
 
         inline void sub2Add2From(const Accumulator& acc, std::span<const Int16, Network::FT_PSQ_WEIGHT_SIZE> weights, Color color,
-            USize sub1, USize sub2, USize add1, USize add2) noexcept {
+            USize sub1, USize sub2, USize add1, USize add2) {
             assert(color != Color::NONE);
             assert(sub1 < Network::PSQ_INPUT_SIZE);
             assert(sub2 < Network::PSQ_INPUT_SIZE);
@@ -102,7 +102,7 @@ namespace Sift {
             }
         }
 
-        inline void add1(std::span<const Int16, Network::FT_PSQ_WEIGHT_SIZE> weights, Color color, USize feature) noexcept {
+        inline void add1(std::span<const Int16, Network::FT_PSQ_WEIGHT_SIZE> weights, Color color, USize feature) {
             assert(color != Color::NONE);
             assert(feature < Network::PSQ_INPUT_SIZE);
 
@@ -114,7 +114,7 @@ namespace Sift {
             for (USize i = 0; i < Network::ACC_SIZE; i++) { dst[i] += weights[addOffset + i]; }
         }
 
-        inline void sub1(std::span<const Int16, Network::FT_PSQ_WEIGHT_SIZE> weights, Color color, USize feature) noexcept {
+        inline void sub1(std::span<const Int16, Network::FT_PSQ_WEIGHT_SIZE> weights, Color color, USize feature) {
             assert(color != Color::NONE);
             assert(feature < Network::PSQ_INPUT_SIZE);
 
@@ -127,7 +127,7 @@ namespace Sift {
         }
 
         inline void add4(std::span<const Int16, Network::FT_PSQ_WEIGHT_SIZE> weights, Color color, USize feature1, USize feature2,
-            USize feature3, USize feature4) noexcept {
+            USize feature3, USize feature4) {
             assert(color != Color::NONE);
             assert(feature1 < Network::PSQ_INPUT_SIZE);
             assert(feature2 < Network::PSQ_INPUT_SIZE);
@@ -151,7 +151,7 @@ namespace Sift {
         }
 
         inline void sub4(std::span<const Int16, Network::FT_PSQ_WEIGHT_SIZE> weights, Color color, USize feature1, USize feature2,
-            USize feature3, USize feature4) noexcept {
+            USize feature3, USize feature4) {
             assert(color != Color::NONE);
             assert(feature1 < Network::PSQ_INPUT_SIZE);
             assert(feature2 < Network::PSQ_INPUT_SIZE);
@@ -182,26 +182,26 @@ namespace Sift {
         Array<bool, 2> threatDirty;
         Updates updates;
 
-        constexpr void setPSQDirty() noexcept { psqDirty[0] = psqDirty[1] = true; }
+        constexpr void setPSQDirty() { psqDirty[0] = psqDirty[1] = true; }
 
-        constexpr void setPSQClean(Color color) noexcept {
+        constexpr void setPSQClean(Color color) {
             assert(color != Color::NONE);
             psqDirty[color.index()] = false;
         }
 
-        constexpr bool isPSQDirty(Color color) const noexcept {
+        constexpr bool isPSQDirty(Color color) const {
             assert(color != Color::NONE);
             return psqDirty[color.index()];
         }
 
-        constexpr void setThreatDirty() noexcept { threatDirty[0] = threatDirty[1] = true; }
+        constexpr void setThreatDirty() { threatDirty[0] = threatDirty[1] = true; }
 
-        constexpr void setThreatClean(Color color) noexcept {
+        constexpr void setThreatClean(Color color) {
             assert(color != Color::NONE);
             threatDirty[color.index()] = false;
         }
 
-        constexpr bool isThreatDirty(Color color) const noexcept {
+        constexpr bool isThreatDirty(Color color) const {
             assert(color != Color::NONE);
             return threatDirty[color.index()];
         }
@@ -212,13 +212,13 @@ namespace Sift {
         Array<Bitboard, 2, 6> pieceBitboards = {};
         Array<Bitboard, 2, 2> occupancyBitboards = {};
 
-        constexpr Bitboard pieces(Color color, Piece piece) const noexcept {
+        constexpr Bitboard pieces(Color color, Piece piece) const {
             assert(color != Color::NONE);
             assert(piece != Piece::NONE);
             return pieceBitboards[color.index()][piece.type().index()] & occupancyBitboards[color.index()][piece.color().index()];
         }
 
-        constexpr void updateBitboards(Color color, const Position& position) noexcept {
+        constexpr void updateBitboards(Color color, const Position& position) {
             assert(color != Color::NONE);
             for (UInt8 pt = 0; pt < 6; pt++) {
                 const PieceType pieceType = PieceType(pt);
@@ -235,7 +235,7 @@ namespace Sift {
     struct RefreshTable {
         Array<RefreshTableEntry, Arch::REFRESH_TABLE_SIZE> entries = {};
 
-        inline void init(const Network* network) noexcept {
+        inline void init(const Network* network) {
             for (auto& entry : entries) {
                 entry.acc.init(network->ftBiases);
                 for (auto& colorBitboards : entry.pieceBitboards) { colorBitboards.fill(Bitboard()); }

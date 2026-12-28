@@ -153,7 +153,7 @@ namespace Sift {
             return false;
         }
 
-        bool searching() const noexcept { return search_.running(); }
+        bool searching() const { return search_.running(); }
 
     private:
         enum class Command {
@@ -187,7 +187,7 @@ namespace Sift {
 
         std::unique_lock<std::mutex> lockStdout() const { return std::unique_lock<std::mutex>(stdoutMutex_); }
 
-        constexpr Command command(const std::string& token) const noexcept {
+        constexpr Command command(const std::string& token) const {
             if (token == "uci") {
                 return Command::UCI;
             } else if (token == "isready") {
@@ -636,7 +636,7 @@ namespace Sift {
             std::cout << "info string " << info << std::endl;
         }
 
-        void genLegalMoves() noexcept {
+        void genLegalMoves() {
             legalMoves_.clear();
             MoveGen::legal(position_, legalMoves_);
         }

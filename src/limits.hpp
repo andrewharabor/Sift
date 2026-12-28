@@ -39,12 +39,12 @@ namespace Sift {
 
     class TimeManager {
     public:
-        constexpr TimeManager() noexcept :
+        constexpr TimeManager() :
             startTime_(), softBound_(), hardBound_(), checkCount_(0), prevBestMove_(), stability_(1), averageScore_(0) {}
 
-        MS elapsed() const noexcept { return std::chrono::duration_cast<MS>(std::chrono::steady_clock::now() - startTime_); }
+        MS elapsed() const { return std::chrono::duration_cast<MS>(std::chrono::steady_clock::now() - startTime_); }
 
-        void update(const Limits& limits, Color color) noexcept {
+        void update(const Limits& limits, Color color) {
             if (limits.clock.enabled) {
                 const MS time = std::max(MS(1), limits.clock.time[color.index()] - limits.overhead);
                 const MS increment = limits.clock.increment[color.index()];
@@ -58,19 +58,19 @@ namespace Sift {
             }
         }
 
-        void stopEarly() noexcept {
+        void stopEarly() {
             softBound_ = std::min(softBound_, EARLY_STOP_BOUND);
             hardBound_ = std::min(hardBound_, EARLY_STOP_BOUND);
         }
 
-        void start() noexcept {
+        void start() {
             checkCount_ = 0;
             startTime_ = std::chrono::steady_clock::now();
             stability_ = 0;
             prevBestMove_ = Move::NULL_MOVE;
         }
 
-        bool stopSoft(const Limits& limits, Int32 depth, Move bestMove, Int32 score, UInt64 bestMoveNodes, UInt64 nodes) noexcept {
+        bool stopSoft(const Limits& limits, Int32 depth, Move bestMove, Int32 score, UInt64 bestMoveNodes, UInt64 nodes) {
             if (limits.infinite) { return false; }
 
             if (limits.clock.enabled &&
@@ -85,7 +85,7 @@ namespace Sift {
             return false;
         }
 
-        bool stopHard(const Limits& limits, UInt64 nodes) noexcept {
+        bool stopHard(const Limits& limits, UInt64 nodes) {
             if (limits.infinite) { return false; }
 
             if (nodes >= limits.nodes) { return true; }
@@ -113,7 +113,7 @@ namespace Sift {
         Int32 stability_;
         Int32 averageScore_;
 
-        constexpr Float64 softBoundScale(Int32 depth, Move bestMove, Int32 score, UInt64 bestMoveNodes, UInt64 nodes) noexcept {
+        constexpr Float64 softBoundScale(Int32 depth, Move bestMove, Int32 score, UInt64 bestMoveNodes, UInt64 nodes) {
             if (bestMove == prevBestMove_) {
                 stability_++;
             } else {

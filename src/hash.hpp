@@ -10,11 +10,11 @@
 namespace Sift {
     class JSF64RNG {
     public:
-        explicit constexpr JSF64RNG(UInt64 seed) noexcept : a_(0xF1EA5EED), b_(seed), c_(seed), d_(seed) {
+        explicit constexpr JSF64RNG(UInt64 seed) : a_(0xF1EA5EED), b_(seed), c_(seed), d_(seed) {
             for (USize i = 0; i < 20; i++) { next(); }
         }
 
-        constexpr UInt64 next() noexcept {
+        constexpr UInt64 next() {
             const UInt64 e = a_ - std::rotl(b_, 7);
             a_ = b_ ^ std::rotl(c_, 13);
             b_ = c_ + std::rotl(d_, 37);
@@ -32,24 +32,24 @@ namespace Sift {
 
     class Hash {
     public:
-        static constexpr UInt64 piece(Piece piece, Square square) noexcept {
+        static constexpr UInt64 piece(Piece piece, Square square) {
             assert(piece != Piece::NONE && square != Square::NONE);
             return KEYS[(square.index() * 12) + piece.index()];
         }
 
-        static constexpr UInt64 sideToMove() noexcept { return KEYS[768]; }
+        static constexpr UInt64 sideToMove() { return KEYS[768]; }
 
-        static constexpr UInt64 castlingIndex(UInt8 castlingIndex) noexcept {
+        static constexpr UInt64 castlingIndex(UInt8 castlingIndex) {
             assert(castlingIndex < 4);
             return KEYS[769 + castlingIndex];
         }
 
-        static constexpr UInt64 castling(UInt8 castlingRights) noexcept {
+        static constexpr UInt64 castling(UInt8 castlingRights) {
             assert(castlingRights < 16);
             return CASTLING_KEYS[castlingRights];
         }
 
-        static constexpr UInt64 enPassant(File file) noexcept {
+        static constexpr UInt64 enPassant(File file) {
             assert(file != File::NONE);
             return KEYS[773 + file.index()];
         }

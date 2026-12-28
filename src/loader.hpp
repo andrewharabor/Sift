@@ -30,7 +30,7 @@ namespace Sift {
 
         bool loaded = false;
 
-        void init() noexcept {
+        void init() {
             const USize networkSize = Network::byteSize();
 
             assert(EMBEDDED_NETWORK_size >= networkSize);
@@ -72,7 +72,7 @@ namespace Sift {
             loaded = true;
         }
 
-        void cleanUp() noexcept {
+        void cleanUp() {
             if (loadedData != nullptr) {
                 Utils::alignedFree(loadedData);
                 loadedData = nullptr;
@@ -86,7 +86,7 @@ namespace Sift {
             loaded = false;
         }
 
-        const Network* get([[maybe_unused]] USize threadID) noexcept {
+        const Network* get([[maybe_unused]] USize threadID) {
 #if defined(USE_NUMA)
             return networks->get(threadID);
 #else

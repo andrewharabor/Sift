@@ -28,21 +28,21 @@ namespace Sift {
         static constexpr Side BLACK_KINGSIDE = Side::BLACK_KINGSIDE;
         static constexpr Side BLACK_QUEENSIDE = Side::BLACK_QUEENSIDE;
 
-        constexpr CastlingRights() noexcept : rights_(0) {}
+        constexpr CastlingRights() : rights_(0) {}
 
-        constexpr CastlingRights(Side side) noexcept : rights_(static_cast<UInt8>(side)) {}
+        constexpr CastlingRights(Side side) : rights_(static_cast<UInt8>(side)) {}
 
-        constexpr CastlingRights(UInt8 rights) noexcept : rights_(rights) { assert(rights < 16); }
+        constexpr CastlingRights(UInt8 rights) : rights_(rights) { assert(rights < 16); }
 
-        constexpr bool operator==(const CastlingRights& other) const noexcept { return rights_ == other.rights_; }
+        constexpr bool operator==(const CastlingRights& other) const { return rights_ == other.rights_; }
 
-        constexpr operator UInt8() const noexcept { return rights_; }
+        constexpr operator UInt8() const { return rights_; }
 
-        constexpr void set(Side side) noexcept { rights_ |= static_cast<UInt8>(side); }
+        constexpr void set(Side side) { rights_ |= static_cast<UInt8>(side); }
 
-        constexpr bool get(Side side) const noexcept { return (rights_ & static_cast<UInt8>(side)) != 0; }
+        constexpr bool get(Side side) const { return (rights_ & static_cast<UInt8>(side)) != 0; }
 
-        constexpr bool get(Color color) const noexcept {
+        constexpr bool get(Color color) const {
             assert(color != Color::NONE);
             if (color == Color::WHITE) {
                 return get(Side::WHITE_KINGSIDE) || get(Side::WHITE_QUEENSIDE);
@@ -51,11 +51,11 @@ namespace Sift {
             }
         }
 
-        constexpr void clear() noexcept { rights_ = 0; }
+        constexpr void clear() { rights_ = 0; }
 
-        constexpr void clear(Side side) noexcept { rights_ &= ~static_cast<UInt8>(side); }
+        constexpr void clear(Side side) { rights_ &= ~static_cast<UInt8>(side); }
 
-        constexpr void clear(Color color) noexcept {
+        constexpr void clear(Color color) {
             assert(color != Color::NONE);
             if (color == Color::WHITE) {
                 clear(Side::WHITE_KINGSIDE);
@@ -66,13 +66,13 @@ namespace Sift {
             }
         }
 
-        constexpr bool empty() const noexcept { return rights_ == 0; }
+        constexpr bool empty() const { return rights_ == 0; }
 
-        constexpr UInt8 hash() const noexcept { return rights_; }
+        constexpr UInt8 hash() const { return rights_; }
 
-        static constexpr UInt8 hashIndex(Side side) noexcept { return static_cast<UInt8>(std::countr_zero(static_cast<UInt8>(side))); }
+        static constexpr UInt8 hashIndex(Side side) { return static_cast<UInt8>(std::countr_zero(static_cast<UInt8>(side))); }
 
-        static constexpr Color color(Side side) noexcept {
+        static constexpr Color color(Side side) {
             if (side == Side::WHITE_KINGSIDE || side == Side::WHITE_QUEENSIDE) {
                 return Color::WHITE;
             } else if (side == Side::BLACK_KINGSIDE || side == Side::BLACK_QUEENSIDE) {
@@ -83,9 +83,9 @@ namespace Sift {
             }
         }
 
-        static constexpr bool kingside(Side side) noexcept { return side == Side::WHITE_KINGSIDE || side == Side::BLACK_KINGSIDE; }
+        static constexpr bool kingside(Side side) { return side == Side::WHITE_KINGSIDE || side == Side::BLACK_KINGSIDE; }
 
-        static constexpr Side closestSide(Square square, Square kingSquare, Color color) noexcept {
+        static constexpr Side closestSide(Square square, Square kingSquare, Color color) {
             assert(square != Square::NONE && kingSquare != Square::NONE && color != Color::NONE);
             UInt8 shift = 0;
             if (color == Color::BLACK) { shift = 2; }
@@ -93,7 +93,7 @@ namespace Sift {
             return static_cast<Side>(1 << shift);
         }
 
-        static constexpr Square rookFrom(Side side) noexcept {
+        static constexpr Square rookFrom(Side side) {
             if (kingside(side)) {
                 return Square(Square::H1, color(side));
             } else {
@@ -101,7 +101,7 @@ namespace Sift {
             }
         }
 
-        static constexpr Square kingTo(Side side) noexcept {
+        static constexpr Square kingTo(Side side) {
             if (kingside(side)) {
                 return Square(Square::G1, color(side));
             } else {
@@ -109,7 +109,7 @@ namespace Sift {
             }
         }
 
-        static constexpr Square rookTo(Side side) noexcept {
+        static constexpr Square rookTo(Side side) {
             if (kingside(side)) {
                 return Square(Square::F1, color(side));
             } else {
@@ -117,7 +117,7 @@ namespace Sift {
             }
         }
 
-        constexpr UInt8 internal() const noexcept { return rights_; }
+        constexpr UInt8 internal() const { return rights_; }
 
     private:
         UInt8 rights_;
@@ -135,7 +135,7 @@ namespace Sift {
             }
         }
 
-        void reset() noexcept {
+        void reset() {
             states_.clear();
             states_.push_back(State());
 
@@ -280,7 +280,7 @@ namespace Sift {
             return str;
         }
 
-        constexpr explicit operator std::string() const noexcept {
+        constexpr explicit operator std::string() const {
             std::string str;
             for (UInt8 rank = 0; rank < 8; rank++) {
                 str += "+---+---+---+---+---+---+---+---+\n";
@@ -301,76 +301,76 @@ namespace Sift {
             return str;
         }
 
-        constexpr Color sideToMove() const noexcept { return sideToMove_; }
+        constexpr Color sideToMove() const { return sideToMove_; }
 
-        constexpr USize ply() const noexcept { return ply_; }
+        constexpr USize ply() const { return ply_; }
 
-        constexpr USize fullMoveNumber() const noexcept { return ply_ / 2 + 1; }
+        constexpr USize fullMoveNumber() const { return ply_ / 2 + 1; }
 
-        constexpr CastlingRights castlingRights() const noexcept { return state().castlingRights; }
+        constexpr CastlingRights castlingRights() const { return state().castlingRights; }
 
-        constexpr Square enPassantSquare() const noexcept { return state().enPassantSquare; }
+        constexpr Square enPassantSquare() const { return state().enPassantSquare; }
 
-        constexpr UInt16 halfmoves() const noexcept { return state().halfmoves; }
+        constexpr UInt16 halfmoves() const { return state().halfmoves; }
 
-        constexpr UInt16 nullPly() const noexcept { return state().nullPly; }
+        constexpr UInt16 nullPly() const { return state().nullPly; }
 
-        constexpr UInt16 repetitionPly() const noexcept { return state().repetitionPly; }
+        constexpr UInt16 repetitionPly() const { return state().repetitionPly; }
 
-        constexpr UInt8 repetitions() const noexcept { return state().repetitions; }
+        constexpr UInt8 repetitions() const { return state().repetitions; }
 
-        constexpr UInt64 hash() const noexcept { return state().hash; }
+        constexpr UInt64 hash() const { return state().hash; }
 
-        constexpr UInt64 pawnHash() const noexcept { return state().pawnHash; }
+        constexpr UInt64 pawnHash() const { return state().pawnHash; }
 
-        constexpr UInt64 nonPawnHash(Color color) const noexcept { return state().nonPawnHashes[color.index()]; }
+        constexpr UInt64 nonPawnHash(Color color) const { return state().nonPawnHashes[color.index()]; }
 
-        constexpr UInt64 minorPieceHash() const noexcept { return state().minorPieceHash; }
+        constexpr UInt64 minorPieceHash() const { return state().minorPieceHash; }
 
-        constexpr UInt64 majorPieceHash() const noexcept { return state().majorPieceHash; }
+        constexpr UInt64 majorPieceHash() const { return state().majorPieceHash; }
 
-        constexpr UInt8 checks() const noexcept { return state().checks; }
+        constexpr UInt8 checks() const { return state().checks; }
 
-        constexpr Bitboard checkMask() const noexcept { return state().checkMask; }
+        constexpr Bitboard checkMask() const { return state().checkMask; }
 
-        constexpr Bitboard diagonalPinMask() const noexcept { return state().diagonalPinMask[sideToMove_.index()]; }
+        constexpr Bitboard diagonalPinMask() const { return state().diagonalPinMask[sideToMove_.index()]; }
 
-        constexpr Bitboard diagonalPinMask(Color color) const noexcept {
+        constexpr Bitboard diagonalPinMask(Color color) const {
             assert(color != Color::NONE);
             return state().diagonalPinMask[color.index()];
         }
 
-        constexpr Bitboard orthogonalPinMask() const noexcept { return state().orthogonalPinMask[sideToMove_.index()]; }
+        constexpr Bitboard orthogonalPinMask() const { return state().orthogonalPinMask[sideToMove_.index()]; }
 
-        constexpr Bitboard orthogonalPinMask(Color color) const noexcept {
+        constexpr Bitboard orthogonalPinMask(Color color) const {
             assert(color != Color::NONE);
             return state().orthogonalPinMask[color.index()];
         }
 
-        constexpr Bitboard pinners() const noexcept { return state().pinners[sideToMove_.index()]; }
+        constexpr Bitboard pinners() const { return state().pinners[sideToMove_.index()]; }
 
-        constexpr Bitboard pinners(Color color) const noexcept {
+        constexpr Bitboard pinners(Color color) const {
             assert(color != Color::NONE);
             return state().pinners[color.index()];
         }
 
-        constexpr Bitboard pinned() const noexcept { return (orthogonalPinMask() | diagonalPinMask()) & friendly(sideToMove_); }
+        constexpr Bitboard pinned() const { return (orthogonalPinMask() | diagonalPinMask()) & friendly(sideToMove_); }
 
-        constexpr Bitboard pinned(Color color) const noexcept {
+        constexpr Bitboard pinned(Color color) const {
             assert(color != Color::NONE);
             return (orthogonalPinMask(color) | diagonalPinMask(color)) & friendly(color);
         }
 
-        constexpr Bitboard threats() const noexcept { return state().threats; }
+        constexpr Bitboard threats() const { return state().threats; }
 
-        constexpr const Array<Piece, 64>& mailbox() const noexcept { return mailbox_; }
+        constexpr const Array<Piece, 64>& mailbox() const { return mailbox_; }
 
-        constexpr Bitboard castlingPath(CastlingRights::Side castlingSide) const noexcept {
+        constexpr Bitboard castlingPath(CastlingRights::Side castlingSide) const {
             return CASTLING_PATH_BITBOARDS[CastlingRights::hashIndex(castlingSide)];
         }
 
         template<typename Observer>
-        void makeMove(Move move, Observer& observer) noexcept {
+        void makeMove(Move move, Observer& observer) {
             assert(move != Move::NULL_MOVE);
             assert(pieceAt(move.from()).color() == sideToMove_);
 
@@ -481,12 +481,12 @@ namespace Sift {
             updateCheckZones();
         }
 
-        void makeMove(Move move) noexcept {
+        void makeMove(Move move) {
             DummyObserver dummy;
             makeMove(move, dummy);
         }
 
-        void makeNullMove() noexcept {
+        void makeNullMove() {
             states_.push_back(state());
             state().lastMove = Move::NULL_MOVE;
             state().capturedPiece = Piece::NONE;
@@ -509,7 +509,7 @@ namespace Sift {
             updateCheckZones();
         }
 
-        void unmakeMove() noexcept {
+        void unmakeMove() {
             const Move move = state().lastMove;
             const Piece capturedPiece = state().capturedPiece;
 
@@ -576,7 +576,7 @@ namespace Sift {
             }
         }
 
-        constexpr UInt64 calcHash() const noexcept {
+        constexpr UInt64 calcHash() const {
             UInt64 key = 0ULL;
 
             Bitboard pieces = occupied();
@@ -594,7 +594,7 @@ namespace Sift {
             return key;
         }
 
-        UInt64 hashAfter(Move move) const noexcept {
+        UInt64 hashAfter(Move move) const {
             UInt64 key = state().hash;
 
             key ^= Hash::sideToMove();
@@ -676,44 +676,44 @@ namespace Sift {
             return key;
         }
 
-        constexpr Bitboard friendly(Color color) const noexcept {
+        constexpr Bitboard friendly(Color color) const {
             assert(color != Color::NONE);
             return occupancyBitboards_[color.index()];
         }
 
-        constexpr Bitboard enemy(Color color) const noexcept {
+        constexpr Bitboard enemy(Color color) const {
             assert(color != Color::NONE);
             return friendly(~color);
         }
 
-        constexpr Bitboard occupied() const noexcept { return occupancyBitboards_[0] | occupancyBitboards_[1]; }
+        constexpr Bitboard occupied() const { return occupancyBitboards_[0] | occupancyBitboards_[1]; }
 
-        constexpr Piece pieceAt(Square square) const noexcept {
+        constexpr Piece pieceAt(Square square) const {
             assert(square != Square::NONE);
             return mailbox_[square.index()];
         }
 
-        constexpr Bitboard pieces(PieceType pieceType) const noexcept {
+        constexpr Bitboard pieces(PieceType pieceType) const {
             assert(pieceType != PieceType::NONE);
             return pieceBitboards_[pieceType.index()];
         }
 
-        constexpr Bitboard pieces(PieceType pieceType, Color color) const noexcept {
+        constexpr Bitboard pieces(PieceType pieceType, Color color) const {
             assert(pieceType != PieceType::NONE && color != Color::NONE);
             return pieceBitboards_[pieceType.index()] & occupancyBitboards_[color.index()];
         }
 
-        constexpr Bitboard pieces(Piece piece) const noexcept {
+        constexpr Bitboard pieces(Piece piece) const {
             assert(piece != Piece::NONE);
             return pieces(piece.type(), piece.color());
         }
 
-        constexpr Square kingSquare(Color color) const noexcept {
+        constexpr Square kingSquare(Color color) const {
             assert(color != Color::NONE);
             return pieces(PieceType::KING, color).lsb();
         }
 
-        constexpr bool attacked(Square square, Color color) const noexcept {
+        constexpr bool attacked(Square square, Color color) const {
             assert(square != Square::NONE && color != Color::NONE);
             if (Attacks::pawn(square, ~color) & pieces(PieceType::PAWN, color)) { return true; }
             if (Attacks::knight(square) & pieces(PieceType::KNIGHT, color)) { return true; }
@@ -726,7 +726,7 @@ namespace Sift {
             return false;
         }
 
-        constexpr Bitboard attackers(Square square, Color color, Bitboard occ) const noexcept {
+        constexpr Bitboard attackers(Square square, Color color, Bitboard occ) const {
             assert(square != Square::NONE && color != Color::NONE);
             Bitboard attacks = Attacks::pawn(square, ~color) & pieces(PieceType::PAWN, color);
             attacks |= Attacks::knight(square) & pieces(PieceType::KNIGHT, color);
@@ -736,28 +736,28 @@ namespace Sift {
             return attacks & occ;
         }
 
-        constexpr Bitboard attackers(Square square, Color color) const noexcept { return attackers(square, color, occupied()); }
+        constexpr Bitboard attackers(Square square, Color color) const { return attackers(square, color, occupied()); }
 
-        constexpr bool inCheck() const noexcept { return state().checks > 0; }
+        constexpr bool inCheck() const { return state().checks > 0; }
 
-        constexpr bool givesCheck() const noexcept { return attacked(kingSquare(~sideToMove_), sideToMove_); }
+        constexpr bool givesCheck() const { return attacked(kingSquare(~sideToMove_), sideToMove_); }
 
-        constexpr bool capture(Move move) const noexcept {
+        constexpr bool capture(Move move) const {
             assert(move != Move::NULL_MOVE);
             return (pieceAt(move.to()) != Piece::NONE && move.type() != MoveType::CASTLING) || move.type() == MoveType::EN_PASSANT;
         }
 
-        constexpr bool noisy(Move move) const noexcept {
+        constexpr bool noisy(Move move) const {
             assert(move != Move::NULL_MOVE);
             return capture(move) || move.type() == MoveType::PROMOTION;
         }
 
-        constexpr bool quiet(Move move) const noexcept {
+        constexpr bool quiet(Move move) const {
             assert(move != Move::NULL_MOVE);
             return !noisy(move);
         }
 
-        constexpr bool check(Move move) const noexcept {
+        constexpr bool check(Move move) const {
             assert(move != Move::NULL_MOVE);
             const auto findSniper = [this](Square kingSq, Bitboard occ) {
                 const Bitboard bishops =
@@ -843,7 +843,7 @@ namespace Sift {
             }
         }
 
-        constexpr bool directCheck(Move move) const noexcept {
+        constexpr bool directCheck(Move move) const {
             assert(move != Move::NULL_MOVE);
 
             PieceType pieceType = pieceAt(move.from()).type();
@@ -869,7 +869,7 @@ namespace Sift {
             return checkZone.get(move.to().index());
         }
 
-        constexpr bool legal(Move move) const noexcept {
+        constexpr bool legal(Move move) const {
             if (move == Move::NULL_MOVE) { return false; }
 
             const Square from = move.from();
@@ -993,9 +993,9 @@ namespace Sift {
             return false;
         }
 
-        constexpr Piece movedPiece(Move move) const noexcept { return pieceAt(move.from()); }
+        constexpr Piece movedPiece(Move move) const { return pieceAt(move.from()); }
 
-        constexpr Piece capturedPiece(Move move) const noexcept {
+        constexpr Piece capturedPiece(Move move) const {
             if (move.type() == MoveType::EN_PASSANT) { return Piece(PieceType::PAWN, ~sideToMove_); }
 
             if (move.type() == MoveType::CASTLING) { return Piece::NONE; }
@@ -1003,12 +1003,12 @@ namespace Sift {
             return pieceAt(move.to());
         }
 
-        constexpr bool nonPawnMaterial(Color color) const noexcept {
+        constexpr bool nonPawnMaterial(Color color) const {
             assert(color != Color::NONE);
             return bool(friendly(color) ^ (pieces(PieceType::PAWN, color) | pieces(PieceType::KING, color)));
         }
 
-        constexpr Int32 materialScore() const noexcept {
+        constexpr Int32 materialScore() const {
             return pieces(PieceType::PAWN).count() + (3 * pieces(PieceType::KNIGHT).count()) + (3 * pieces(PieceType::BISHOP).count()) +
                    (5 * pieces(PieceType::ROOK).count()) + (9 * pieces(PieceType::QUEEN).count());
         }
@@ -1025,7 +1025,7 @@ namespace Sift {
             return false;
         }
 
-        bool upcomingRepetition(USize ply) const noexcept {
+        bool upcomingRepetition(USize ply) const {
             if (states_.size() <= 3) { return false; }
 
             UInt64 currHash = state().hash;
@@ -1050,13 +1050,13 @@ namespace Sift {
             return false;
         }
 
-        bool repetition3Fold(USize ply) const noexcept {
+        bool repetition3Fold(USize ply) const {
             return state().repetitions > 1 || (state().repetitions == 1 && static_cast<USize>(state().repetitionPly) < ply);
         }
 
-        constexpr bool halfMoveDraw(bool noMoves) const noexcept { return state().halfmoves >= 100 && !(inCheck() && noMoves); }
+        constexpr bool halfMoveDraw(bool noMoves) const { return state().halfmoves >= 100 && !(inCheck() && noMoves); }
 
-        constexpr bool insufficientMaterial() const noexcept {
+        constexpr bool insufficientMaterial() const {
             const UInt8 count = occupied().count();
 
             if (count == 2) { return true; }
@@ -1083,11 +1083,11 @@ namespace Sift {
             return false;
         }
 
-        constexpr bool draw(USize ply, bool noMoves) const noexcept {
+        constexpr bool draw(USize ply, bool noMoves) const {
             return halfMoveDraw(noMoves) || insufficientMaterial() || repetition3Fold(ply);
         }
 
-        bool see(Move move, Int32 threshold) const noexcept {
+        bool see(Move move, Int32 threshold) const {
             assert(move != Move::NULL_MOVE);
 
             if (move.type() == MoveType::CASTLING) { return threshold <= 0; }
@@ -1222,17 +1222,17 @@ namespace Sift {
         };
 
         struct DummyObserver {
-            inline void kingMove(Color, Square, Square) noexcept {}
+            inline void kingMove(Color, Square, Square) {}
 
-            inline void addPiece(const Position&, Piece, Square) noexcept {}
+            inline void addPiece(const Position&, Piece, Square) {}
 
-            inline void removePiece(const Position&, Piece, Square) noexcept {}
+            inline void removePiece(const Position&, Piece, Square) {}
 
-            inline void transmutePiece(const Position&, Piece, Piece, Square) noexcept {}
+            inline void transmutePiece(const Position&, Piece, Piece, Square) {}
 
-            inline void movePiece(const Position&, Piece, Piece, Square, Square) noexcept {}
+            inline void movePiece(const Position&, Piece, Piece, Square, Square) {}
 
-            inline void pawnChanges(Bitboard, Bitboard, Bitboard, Bitboard) noexcept {}
+            inline void pawnChanges(Bitboard, Bitboard, Bitboard, Bitboard) {}
         };
 
         std::vector<State> states_;
@@ -1244,12 +1244,12 @@ namespace Sift {
         Color sideToMove_;
         UInt16 ply_;
 
-        constexpr State& state() noexcept { return states_.back(); }
+        constexpr State& state() { return states_.back(); }
 
-        constexpr const State& state() const noexcept { return states_.back(); }
+        constexpr const State& state() const { return states_.back(); }
 
         template<bool UPDATE_HASH, typename Observer>
-        void addPiece(Piece piece, Square square, Observer& observer) noexcept {
+        void addPiece(Piece piece, Square square, Observer& observer) {
             assert(piece != Piece::NONE && square != Square::NONE);
             assert(pieceAt(square) == Piece::NONE);
 
@@ -1279,7 +1279,7 @@ namespace Sift {
         }
 
         template<bool UPDATE_HASH, typename Observer>
-        void removePiece(Piece piece, Square square, Observer& observer) noexcept {
+        void removePiece(Piece piece, Square square, Observer& observer) {
             assert(piece != Piece::NONE && square != Square::NONE);
             assert(pieceAt(square) == piece);
 
@@ -1309,7 +1309,7 @@ namespace Sift {
         }
 
         template<bool UPDATE_HASH, typename Observer>
-        void movePiece(Piece fromPiece, Piece toPiece, Square fromSquare, Square toSquare, Observer& observer) noexcept {
+        void movePiece(Piece fromPiece, Piece toPiece, Square fromSquare, Square toSquare, Observer& observer) {
             DummyObserver dummy;
             removePiece<UPDATE_HASH, DummyObserver>(fromPiece, fromSquare, dummy);
             addPiece<UPDATE_HASH, DummyObserver>(toPiece, toSquare, dummy);
@@ -1317,14 +1317,14 @@ namespace Sift {
         }
 
         template<bool UPDATE_HASH, typename Observer>
-        void transmutePiece(Piece oldPiece, Piece newPiece, Square square, Observer& observer) noexcept {
+        void transmutePiece(Piece oldPiece, Piece newPiece, Square square, Observer& observer) {
             DummyObserver dummy;
             removePiece<UPDATE_HASH, DummyObserver>(oldPiece, square, dummy);
             addPiece<UPDATE_HASH, DummyObserver>(newPiece, square, dummy);
             observer.transmutePiece(*this, oldPiece, newPiece, square);
         }
 
-        constexpr void updateRepetitions() noexcept {
+        constexpr void updateRepetitions() {
             state().repetitionPly = 0;
             state().repetitions = 0;
 
@@ -1341,7 +1341,7 @@ namespace Sift {
             }
         }
 
-        void updateChecks() noexcept {
+        void updateChecks() {
             const Square kingSq = kingSquare(sideToMove_);
             const Bitboard occ = occupied();
 
@@ -1380,7 +1380,7 @@ namespace Sift {
             state().checkMask = mask;
         }
 
-        void updatePins() noexcept {
+        void updatePins() {
             const auto [whiteDiagonalPins, blackDiagonalPinners] = pins<Color::WHITE, PieceType::BISHOP>();
             const auto [whiteOrthogonalPins, blackOrthogonalPinners] = pins<Color::WHITE, PieceType::ROOK>();
             const auto [blackDiagonalPins, whiteDiagonalPinners] = pins<Color::BLACK, PieceType::BISHOP>();
@@ -1394,7 +1394,7 @@ namespace Sift {
             state().pinners[static_cast<USize>(Color::BLACK)] = whiteDiagonalPinners | whiteOrthogonalPinners;
         }
 
-        void updateThreats() noexcept {
+        void updateThreats() {
             Bitboard threats = Bitboard();
 
             Bitboard targets = Bitboard();
@@ -1437,7 +1437,7 @@ namespace Sift {
             state().threats = threats;
         }
 
-        void updateCheckZones() noexcept {
+        void updateCheckZones() {
             const Square enemyKingSq = kingSquare(~sideToMove_);
             const Bitboard occ = occupied();
 
@@ -1448,7 +1448,7 @@ namespace Sift {
         }
 
         template<Color::ColorEnum COLOR_ENUM, PieceType::PieceTypeEnum PIECE_TYPE_ENUM>
-        std::pair<Bitboard, Bitboard> pins() const noexcept {
+        std::pair<Bitboard, Bitboard> pins() const {
             static_assert(COLOR_ENUM != Color::NONE);
             static_assert(PIECE_TYPE_ENUM == PieceType::BISHOP || PIECE_TYPE_ENUM == PieceType::ROOK);
 

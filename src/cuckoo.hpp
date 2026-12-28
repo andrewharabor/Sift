@@ -12,7 +12,7 @@
 namespace Sift {
     class CuckooTable {
     public:
-        static void init() noexcept {
+        static void init() {
             keys_.fill(0);
             moves_.fill(Move::NULL_MOVE);
 
@@ -63,7 +63,7 @@ namespace Sift {
             assert(count == 3668);
         }
 
-        static constexpr Move probe(UInt64 key) noexcept {
+        static constexpr Move probe(UInt64 key) {
             UInt64 index = hash1(key);
             if (keys_[index] == key) { return moves_[index]; }
 
@@ -78,8 +78,8 @@ namespace Sift {
         static inline Array<UInt64, TABLE_SIZE> keys_;
         static inline Array<Move, TABLE_SIZE> moves_;
 
-        static constexpr UInt64 hash1(UInt64 value) noexcept { return value % TABLE_SIZE; }
+        static constexpr UInt64 hash1(UInt64 value) { return value % TABLE_SIZE; }
 
-        static constexpr UInt64 hash2(UInt64 value) noexcept { return (value >> 16) % TABLE_SIZE; }
+        static constexpr UInt64 hash2(UInt64 value) { return (value >> 16) % TABLE_SIZE; }
     };
 }

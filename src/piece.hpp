@@ -20,13 +20,13 @@ namespace Sift {
         static constexpr PieceTypeEnum KING = PieceTypeEnum::KING;
         static constexpr PieceTypeEnum NONE = PieceTypeEnum::NONE;
 
-        constexpr PieceType() noexcept : pieceType_(PieceTypeEnum::NONE) {}
+        constexpr PieceType() : pieceType_(PieceTypeEnum::NONE) {}
 
-        constexpr PieceType(PieceTypeEnum pieceType) noexcept : pieceType_(pieceType) {}
+        constexpr PieceType(PieceTypeEnum pieceType) : pieceType_(pieceType) {}
 
-        constexpr PieceType(UInt8 pieceType) noexcept : pieceType_(static_cast<PieceTypeEnum>(pieceType)) { assert(pieceType < 7); }
+        constexpr PieceType(UInt8 pieceType) : pieceType_(static_cast<PieceTypeEnum>(pieceType)) { assert(pieceType < 7); }
 
-        constexpr PieceType(std::string_view piece) noexcept : pieceType_(PieceTypeEnum::NONE) {
+        constexpr PieceType(std::string_view piece) : pieceType_(PieceTypeEnum::NONE) {
             assert(piece.size() == 1);
             char c = piece[0];
             if (c == 'P' || c == 'p') {
@@ -46,21 +46,21 @@ namespace Sift {
             }
         }
 
-        constexpr bool operator==(const PieceType& other) const noexcept { return pieceType_ == other.pieceType_; }
+        constexpr bool operator==(const PieceType& other) const { return pieceType_ == other.pieceType_; }
 
-        constexpr bool operator!=(const PieceType& other) const noexcept { return pieceType_ != other.pieceType_; }
+        constexpr bool operator!=(const PieceType& other) const { return pieceType_ != other.pieceType_; }
 
-        constexpr bool operator<(const PieceType& other) const noexcept { return pieceType_ < other.pieceType_; }
+        constexpr bool operator<(const PieceType& other) const { return pieceType_ < other.pieceType_; }
 
-        constexpr bool operator>(const PieceType& other) const noexcept { return pieceType_ > other.pieceType_; }
+        constexpr bool operator>(const PieceType& other) const { return pieceType_ > other.pieceType_; }
 
-        constexpr bool operator<=(const PieceType& other) const noexcept { return pieceType_ <= other.pieceType_; }
+        constexpr bool operator<=(const PieceType& other) const { return pieceType_ <= other.pieceType_; }
 
-        constexpr bool operator>=(const PieceType& other) const noexcept { return pieceType_ >= other.pieceType_; }
+        constexpr bool operator>=(const PieceType& other) const { return pieceType_ >= other.pieceType_; }
 
-        constexpr operator UInt8() const noexcept { return static_cast<UInt8>(pieceType_); }
+        constexpr operator UInt8() const { return static_cast<UInt8>(pieceType_); }
 
-        constexpr explicit operator std::string() const noexcept {
+        constexpr explicit operator std::string() const {
             if (pieceType_ == PieceTypeEnum::NONE) {
                 return " ";
             } else if (pieceType_ == PieceTypeEnum::PAWN) {
@@ -81,9 +81,9 @@ namespace Sift {
             }
         }
 
-        constexpr UInt8 index() const noexcept { return static_cast<UInt8>(pieceType_); }
+        constexpr UInt8 index() const { return static_cast<UInt8>(pieceType_); }
 
-        constexpr PieceTypeEnum internal() const noexcept { return pieceType_; }
+        constexpr PieceTypeEnum internal() const { return pieceType_; }
 
     private:
         PieceTypeEnum pieceType_;
@@ -121,13 +121,13 @@ namespace Sift {
         static constexpr PieceEnum BLACK_KING = PieceEnum::BLACK_KING;
         static constexpr PieceEnum NONE = PieceEnum::NONE;
 
-        constexpr Piece() noexcept : piece_(PieceEnum::NONE) {}
+        constexpr Piece() : piece_(PieceEnum::NONE) {}
 
-        constexpr Piece(PieceEnum piece) noexcept : piece_(piece) {}
+        constexpr Piece(PieceEnum piece) : piece_(piece) {}
 
-        constexpr Piece(UInt8 piece) noexcept : piece_(static_cast<PieceEnum>(piece)) { assert(piece < 13); }
+        constexpr Piece(UInt8 piece) : piece_(static_cast<PieceEnum>(piece)) { assert(piece < 13); }
 
-        constexpr Piece(std::string_view piece) noexcept : piece_(PieceEnum::NONE) {
+        constexpr Piece(std::string_view piece) : piece_(PieceEnum::NONE) {
             assert(piece.size() == 1);
             char c = piece[0];
             if (c == 'P') {
@@ -159,25 +159,25 @@ namespace Sift {
             }
         }
 
-        constexpr Piece(PieceType pieceType, Color color) noexcept : piece_(PieceEnum::NONE) {
+        constexpr Piece(PieceType pieceType, Color color) : piece_(PieceEnum::NONE) {
             if (pieceType != PieceType::NONE && color != Color::NONE) { piece_ = static_cast<PieceEnum>(color * 6 + pieceType); }
         }
 
-        constexpr bool operator==(const Piece& other) const noexcept { return piece_ == other.piece_; }
+        constexpr bool operator==(const Piece& other) const { return piece_ == other.piece_; }
 
-        constexpr bool operator!=(const Piece& other) const noexcept { return piece_ != other.piece_; }
+        constexpr bool operator!=(const Piece& other) const { return piece_ != other.piece_; }
 
-        constexpr bool operator<(const Piece& other) const noexcept { return piece_ < other.piece_; }
+        constexpr bool operator<(const Piece& other) const { return piece_ < other.piece_; }
 
-        constexpr bool operator>(const Piece& other) const noexcept { return piece_ > other.piece_; }
+        constexpr bool operator>(const Piece& other) const { return piece_ > other.piece_; }
 
-        constexpr bool operator<=(const Piece& other) const noexcept { return piece_ <= other.piece_; }
+        constexpr bool operator<=(const Piece& other) const { return piece_ <= other.piece_; }
 
-        constexpr bool operator>=(const Piece& other) const noexcept { return piece_ >= other.piece_; }
+        constexpr bool operator>=(const Piece& other) const { return piece_ >= other.piece_; }
 
-        constexpr operator UInt8() const noexcept { return static_cast<UInt8>(piece_); }
+        constexpr operator UInt8() const { return static_cast<UInt8>(piece_); }
 
-        constexpr explicit operator std::string() const noexcept {
+        constexpr explicit operator std::string() const {
             if (piece_ == PieceEnum::NONE) {
                 return " ";
             } else if (piece_ == PieceEnum::WHITE_PAWN) {
@@ -210,31 +210,31 @@ namespace Sift {
             }
         }
 
-        constexpr bool operator==(const PieceType& other) const noexcept { return type() == other; }
+        constexpr bool operator==(const PieceType& other) const { return type() == other; }
 
-        constexpr bool operator!=(const PieceType& other) const noexcept { return type() != other; }
+        constexpr bool operator!=(const PieceType& other) const { return type() != other; }
 
-        constexpr bool operator<(const PieceType& other) const noexcept { return type() < other; }
+        constexpr bool operator<(const PieceType& other) const { return type() < other; }
 
-        constexpr bool operator>(const PieceType& other) const noexcept { return type() > other; }
+        constexpr bool operator>(const PieceType& other) const { return type() > other; }
 
-        constexpr bool operator<=(const PieceType& other) const noexcept { return type() <= other; }
+        constexpr bool operator<=(const PieceType& other) const { return type() <= other; }
 
-        constexpr bool operator>=(const PieceType& other) const noexcept { return type() >= other; }
+        constexpr bool operator>=(const PieceType& other) const { return type() >= other; }
 
-        constexpr bool operator==(const Color& other) const noexcept { return color() == other; }
+        constexpr bool operator==(const Color& other) const { return color() == other; }
 
-        constexpr bool operator!=(const Color& other) const noexcept { return color() != other; }
+        constexpr bool operator!=(const Color& other) const { return color() != other; }
 
-        constexpr PieceType type() const noexcept {
+        constexpr PieceType type() const {
             return (piece_ == PieceEnum::NONE) ? PieceType::NONE : PieceType(static_cast<UInt8>(piece_) % 6);
         }
 
-        constexpr Color color() const noexcept { return (piece_ == PieceEnum::NONE) ? Color::NONE : Color(static_cast<UInt8>(piece_) / 6); }
+        constexpr Color color() const { return (piece_ == PieceEnum::NONE) ? Color::NONE : Color(static_cast<UInt8>(piece_) / 6); }
 
-        constexpr UInt8 index() const noexcept { return static_cast<UInt8>(piece_); }
+        constexpr UInt8 index() const { return static_cast<UInt8>(piece_); }
 
-        constexpr PieceEnum internal() const noexcept { return piece_; }
+        constexpr PieceEnum internal() const { return piece_; }
 
     private:
         PieceEnum piece_;

@@ -24,7 +24,7 @@ namespace Sift {
             0x1010101010101010, 0x2020202020202020, 0x4040404040404040, 0x8080808080808080};
 
         template<Direction::DirectionEnum DIRECTION_ENUM>
-        static constexpr Bitboard shift(const Bitboard bitboard) noexcept {
+        static constexpr Bitboard shift(const Bitboard bitboard) {
             static_assert(DIRECTION_ENUM != Direction::NONE);
             if constexpr (DIRECTION_ENUM == Direction::NORTH) {
                 return bitboard << 8;
@@ -65,7 +65,7 @@ namespace Sift {
         }
 
         template<Color::ColorEnum COLOR_ENUM>
-        static constexpr Bitboard allPawns(const Bitboard pawns) noexcept {
+        static constexpr Bitboard allPawns(const Bitboard pawns) {
             static_assert(COLOR_ENUM != Color::NONE);
             if constexpr (COLOR_ENUM == Color::WHITE) {
                 return shift<Direction::NORTH_WEST>(pawns) | shift<Direction::NORTH_EAST>(pawns);
@@ -77,38 +77,38 @@ namespace Sift {
             }
         }
 
-        static constexpr Bitboard pawn(Square square, Color color) noexcept {
+        static constexpr Bitboard pawn(Square square, Color color) {
             assert(color != Color::NONE);
             assert(square != Square::NONE);
             return PAWN_ATTACKS[color][square.index()];
         }
 
-        static constexpr Bitboard knight(Square square) noexcept {
+        static constexpr Bitboard knight(Square square) {
             assert(square != Square::NONE);
             return KNIGHT_ATTACKS[square.index()];
         }
 
-        static Bitboard bishop(Square square, Bitboard occupied) noexcept {
+        static Bitboard bishop(Square square, Bitboard occupied) {
             assert(square != Square::NONE);
             return BISHOP_TABLE[square.index()].attacks[BISHOP_TABLE[square.index()].hashIndex(occupied)];
         }
 
-        static Bitboard rook(Square square, Bitboard occupied) noexcept {
+        static Bitboard rook(Square square, Bitboard occupied) {
             assert(square != Square::NONE);
             return ROOK_TABLE[square.index()].attacks[ROOK_TABLE[square.index()].hashIndex(occupied)];
         }
 
-        static Bitboard queen(Square square, Bitboard occupied) noexcept {
+        static Bitboard queen(Square square, Bitboard occupied) {
             assert(square != Square::NONE);
             return bishop(square, occupied) | rook(square, occupied);
         }
 
-        static constexpr Bitboard king(Square square) noexcept {
+        static constexpr Bitboard king(Square square) {
             assert(square != Square::NONE);
             return KING_ATTACKS[square.index()];
         }
 
-        static constexpr Bitboard attacks(Piece piece, Square square, Bitboard occupied) noexcept {
+        static constexpr Bitboard attacks(Piece piece, Square square, Bitboard occupied) {
             assert(piece != Piece::NONE);
             assert(square != Square::NONE);
             if (piece.type() == PieceType::PAWN) {
@@ -130,7 +130,7 @@ namespace Sift {
         }
 
         template<PieceType::PieceTypeEnum PIECE_TYPE_ENUM>
-        static Bitboard slider(Square square, Bitboard occupied) noexcept {
+        static Bitboard slider(Square square, Bitboard occupied) {
             static_assert(
                 PIECE_TYPE_ENUM == PieceType::BISHOP || PIECE_TYPE_ENUM == PieceType::ROOK || PIECE_TYPE_ENUM == PieceType::QUEEN);
             assert(square != Square::NONE);
@@ -146,12 +146,12 @@ namespace Sift {
             }
         }
 
-        static Bitboard between(Square from, Square to) noexcept {
+        static Bitboard between(Square from, Square to) {
             assert(from != Square::NONE && to != Square::NONE);
             return SQUARES_BETWEEN_BITBOARDS[from.index()][to.index()];
         }
 
-        static Bitboard aligned(Square from, Square to) noexcept {
+        static Bitboard aligned(Square from, Square to) {
             assert(from != Square::NONE && to != Square::NONE);
             return SQUARES_ALIGNED_BITBOARDS[from.index()][to.index()];
         }
@@ -162,7 +162,7 @@ namespace Sift {
             UInt64 mask;
             Bitboard* attacks;
 
-            UInt64 hashIndex(Bitboard bitboard) const noexcept { return _pext_u64(bitboard.bits(), mask); }
+            UInt64 hashIndex(Bitboard bitboard) const { return _pext_u64(bitboard.bits(), mask); }
         };
 #else
         struct Magic {
@@ -171,7 +171,7 @@ namespace Sift {
             UInt64 shift;
             Bitboard* attacks;
 
-            UInt64 hashIndex(Bitboard bitboard) const noexcept { return (bitboard & mask).bits() * magic >> shift; }
+            UInt64 hashIndex(Bitboard bitboard) const { return (bitboard & mask).bits() * magic >> shift; }
         };
 #endif
 
@@ -274,7 +274,7 @@ namespace Sift {
         }
 
         template<PieceType::PieceTypeEnum PIECE_TYPE_ENUM>
-        static Bitboard sliderSlow(Square square, Bitboard occupied) noexcept {
+        static Bitboard sliderSlow(Square square, Bitboard occupied) {
             static_assert(PIECE_TYPE_ENUM == PieceType::BISHOP || PIECE_TYPE_ENUM == PieceType::ROOK);
             assert(square != Square::NONE);
             static constexpr Int8 directions[2][4][2] = {{{1, 1}, {1, -1}, {-1, -1}, {-1, 1}}, {{0, 1}, {1, 0}, {0, -1}, {-1, 0}}};
@@ -300,7 +300,7 @@ namespace Sift {
             return attacks;
         }
 
-        static std::pair<Array<Bitboard, 64, 64>, Array<Bitboard, 64, 64>> initSquarePaths() noexcept {
+        static std::pair<Array<Bitboard, 64, 64>, Array<Bitboard, 64, 64>> initSquarePaths() {
             Array<Bitboard, 64, 64> betweenBitboards = {};
             Array<Bitboard, 64, 64> alignedBitboards = {};
 

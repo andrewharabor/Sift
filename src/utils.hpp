@@ -37,7 +37,7 @@ namespace Sift {
             std::transform(string.begin(), string.end(), string.begin(), [](unsigned char c) { return std::tolower(c); });
         }
 
-        static constexpr UInt64 murmurHash3(UInt64 value) noexcept {
+        static constexpr UInt64 murmurHash3(UInt64 value) {
             value ^= value >> 33;
             value *= 0xFF51AFD7ED558CCD;
             value ^= value >> 33;
@@ -46,7 +46,7 @@ namespace Sift {
             return value;
         };
 
-        static constexpr Float64 div100(Int32 value) noexcept { return static_cast<Float64>(value) / 100.0; }
+        static constexpr Float64 div100(Int32 value) { return static_cast<Float64>(value) / 100.0; }
 
         template<std::integral auto K>
         static constexpr auto interpolate(auto a, auto b, auto t) {

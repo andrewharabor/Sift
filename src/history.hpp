@@ -20,17 +20,17 @@
 namespace Sift {
     class HistEntry {
     public:
-        HistEntry() noexcept : value_(0) {}
+        HistEntry() : value_(0) {}
 
-        HistEntry(Int32 value) noexcept : value_(static_cast<Int16>(value)) {}
+        HistEntry(Int32 value) : value_(static_cast<Int16>(value)) {}
 
-        constexpr void update(Int32 bonus) noexcept { update(bonus, value_); }
+        constexpr void update(Int32 bonus) { update(bonus, value_); }
 
-        constexpr void update(Int32 bonus, Int32 base) noexcept {
+        constexpr void update(Int32 bonus, Int32 base) {
             value_ = static_cast<Int16>(std::clamp(static_cast<Int32>(value_) + bonus - base * std::abs(bonus) / MAX, MIN, MAX));
         }
 
-        constexpr Int32 value() const noexcept { return static_cast<Int32>(value_); }
+        constexpr Int32 value() const { return static_cast<Int32>(value_); }
 
     private:
         static constexpr Int32 MAX = 16384;
@@ -43,16 +43,16 @@ namespace Sift {
 
     class CorrHistEntry {
     public:
-        CorrHistEntry() noexcept : value_(0) {}
+        CorrHistEntry() : value_(0) {}
 
-        CorrHistEntry(Int32 value) noexcept : value_(static_cast<Int16>(value)) {}
+        CorrHistEntry(Int32 value) : value_(static_cast<Int16>(value)) {}
 
-        constexpr void update(Int32 bonus) noexcept {
+        constexpr void update(Int32 bonus) {
             Int32 v = static_cast<Int32>(value_);
             value_ = static_cast<Int16>(std::clamp(v + bonus - v * std::abs(bonus) / MAX, MIN, MAX));
         }
 
-        constexpr Int32 value() const noexcept { return static_cast<Int32>(value_); }
+        constexpr Int32 value() const { return static_cast<Int32>(value_); }
 
     private:
         static constexpr Int32 MAX = 1024;
@@ -65,16 +65,16 @@ namespace Sift {
 
     class SharedCorrHistEntry {
     public:
-        SharedCorrHistEntry() noexcept { (value_.store(0, std::memory_order_relaxed)); }
+        SharedCorrHistEntry() { (value_.store(0, std::memory_order_relaxed)); }
 
-        SharedCorrHistEntry(Int32 value) noexcept { value_.store(static_cast<Int16>(value), std::memory_order_relaxed); }
+        SharedCorrHistEntry(Int32 value) { value_.store(static_cast<Int16>(value), std::memory_order_relaxed); }
 
-        constexpr void update(Int32 bonus) noexcept {
+        constexpr void update(Int32 bonus) {
             Int32 v = static_cast<Int32>(value_.load(std::memory_order_relaxed));
             value_.store(static_cast<Int16>(std::clamp(v + bonus - v * std::abs(bonus) / MAX, MIN, MAX)), std::memory_order_relaxed);
         }
 
-        constexpr Int32 value() const noexcept { return static_cast<Int32>(value_.load(std::memory_order_relaxed)); }
+        constexpr Int32 value() const { return static_cast<Int32>(value_.load(std::memory_order_relaxed)); }
 
     private:
         static constexpr Int32 MAX = 1024;
@@ -113,9 +113,9 @@ namespace Sift {
 
     class History {
     public:
-        History() noexcept { reset(); }
+        History() { reset(); }
 
-        void reset() noexcept {
+        void reset() {
             mainHistTable_.fill({});
             pawnHistTable_.fill({});
             captHistTable_.fill({});
@@ -123,7 +123,7 @@ namespace Sift {
             contCorrHistTable_.fill({});
         }
 
-        Int32 quietScore(const Position& position, std::span<const HistoryStackEntry> stack, Move move, USize ply) const noexcept {
+        Int32 quietScore(const Position& position, std::span<const HistoryStackEntry> stack, Move move, USize ply) const {
             assert(move != Move::NULL_MOVE);
             const Piece movedPiece = position.movedPiece(move);
             Int32 score = 0;
@@ -136,26 +136,25 @@ namespace Sift {
             return score / 1024;
         }
 
-        Int32 noisyScore(const Position& position, Move move) const noexcept {
+        Int32 noisyScore(const Position& position, Move move) const {
             assert(move != Move::NULL_MOVE);
             return CAPTURE_HIST_WEIGHT * captHistScore(move, position.threats(), position.movedPiece(move), position.capturedPiece(move)) /
                    1024;
         }
 
-        void updateMainPawnHists(const HistoryStackEntry& entry, Int32 bonus) noexcept {
+        void updateMainPawnHists(const HistoryStackEntry& entry, Int32 bonus) {
             assert(entry.move != Move::NULL_MOVE);
             updateMainHist(entry.move, entry.threats, entry.movedPiece.color(), bonus);
             updatePawnHist(entry.move, entry.movedPiece, entry.pawnHash, bonus);
         }
 
-        void updateMainPawnHists(const Position& position, Move move, Int32 bonus) noexcept {
+        void updateMainPawnHists(const Position& position, Move move, Int32 bonus) {
             assert(move != Move::NULL_MOVE);
             updateMainHist(move, position.threats(), position.sideToMove(), bonus);
             updatePawnHist(move, position.movedPiece(move), position.pawnHash(), bonus);
         }
 
-        void updateContHist(const Position& position, std::span<const HistoryStackEntry> stack, Move move, USize ply,
-            Int32 bonus) noexcept {
+        void updateContHist(const Position& position, std::span<const HistoryStackEntry> stack, Move move, USize ply, Int32 bonus) {
             assert(move != Move::NULL_MOVE);
             const Piece movedPiece = position.movedPiece(move);
             Int32 base = 0;
@@ -173,46 +172,45 @@ namespace Sift {
             updateContHist(stack, ply, 6, move, movedPiece, bonus * CONT6_HIST_UPDATE_WEIGHT / 1024, base);
         }
 
-        void updateQuietHists(const Position& position, std::span<const HistoryStackEntry> stack, Move move, USize ply,
-            Int32 bonus) noexcept {
+        void updateQuietHists(const Position& position, std::span<const HistoryStackEntry> stack, Move move, USize ply, Int32 bonus) {
             assert(move != Move::NULL_MOVE);
             updateMainPawnHists(position, move, bonus);
             updateContHist(position, stack, move, ply, bonus);
         }
 
-        void updateNoisyHists(const HistoryStackEntry& entry, Int32 bonus) noexcept {
+        void updateNoisyHists(const HistoryStackEntry& entry, Int32 bonus) {
             assert(entry.move != Move::NULL_MOVE);
             updateCaptHist(entry.move, entry.threats, entry.movedPiece, entry.capturedPiece, bonus);
         }
 
-        void updateNoisyHists(const Position& position, Move move, Int32 bonus) noexcept {
+        void updateNoisyHists(const Position& position, Move move, Int32 bonus) {
             assert(move != Move::NULL_MOVE);
             updateCaptHist(move, position.threats(), position.movedPiece(move), position.capturedPiece(move), bonus);
         }
 
-        constexpr ContHistSubtable& contHistSubtable(const Position& position, Move move) noexcept {
+        constexpr ContHistSubtable& contHistSubtable(const Position& position, Move move) {
             assert(move != Move::NULL_MOVE);
             const Piece movedPiece = position.movedPiece(move);
             return contHistTable_[movedPiece.index()][move.to().index()];
         }
 
-        constexpr const ContHistSubtable& contHistSubtable(const Position& position, Move move) const noexcept {
+        constexpr const ContHistSubtable& contHistSubtable(const Position& position, Move move) const {
             assert(move != Move::NULL_MOVE);
             const Piece movedPiece = position.movedPiece(move);
             return contHistTable_[movedPiece.index()][move.to().index()];
         }
 
-        constexpr ContCorrHistSubtable& contCorrHistSubtable(const Position& position, Move move) noexcept {
+        constexpr ContCorrHistSubtable& contCorrHistSubtable(const Position& position, Move move) {
             const Piece movedPiece = (move == Move::NULL_MOVE) ? Piece(PieceType::PAWN, position.sideToMove()) : position.movedPiece(move);
             return contCorrHistTable_[movedPiece.index()][move.to().index()];
         }
 
-        constexpr const ContCorrHistSubtable& contCorrHistSubtable(const Position& position, Move move) const noexcept {
+        constexpr const ContCorrHistSubtable& contCorrHistSubtable(const Position& position, Move move) const {
             const Piece movedPiece = (move == Move::NULL_MOVE) ? Piece(PieceType::PAWN, position.sideToMove()) : position.movedPiece(move);
             return contCorrHistTable_[movedPiece.index()][move.to().index()];
         }
 
-        static constexpr Int32 bonus(Int32 fdepth, Int32 depthScale, Int32 offset, Int32 max) noexcept {
+        static constexpr Int32 bonus(Int32 fdepth, Int32 depthScale, Int32 offset, Int32 max) {
             return std::clamp(depthScale * fdepth / FDEPTH_SCALE - offset, 0, max);
         }
 
@@ -223,53 +221,53 @@ namespace Sift {
         ContHistTable contHistTable_;
         ContCorrHistTable contCorrHistTable_;
 
-        constexpr Int32 mainHistScore(Move move, Bitboard threats, Color color) const noexcept {
+        constexpr Int32 mainHistScore(Move move, Bitboard threats, Color color) const {
             assert(move != Move::NULL_MOVE);
             const bool fromThreat = threats.get(move.from().index());
             const bool toThreat = threats.get(move.to().index());
             return mainHistTable_[color.index()][move.fromTo()][fromThreat][toThreat].value();
         }
 
-        constexpr Int32 pawnHistScore(Move move, Piece movedPiece, UInt64 hash) const noexcept {
+        constexpr Int32 pawnHistScore(Move move, Piece movedPiece, UInt64 hash) const {
             assert(move != Move::NULL_MOVE);
             return pawnHistTable_[hash % PAWN_HIST_SIZE][movedPiece.index()][move.to().index()].value();
         }
 
         constexpr Int32 contHistScore(std::span<const HistoryStackEntry> stack, USize ply, USize offset, Move move,
-            Piece movedPiece) const noexcept {
+            Piece movedPiece) const {
             if (ply >= offset && stack[ply - offset].contHistSubtable != nullptr) {
                 return (*stack[ply - offset].contHistSubtable)[movedPiece.index()][move.to().index()].value();
             }
             return 0;
         }
 
-        constexpr Int32 captHistScore(Move move, Bitboard threats, Piece movedPiece, Piece capturedPiece) const noexcept {
+        constexpr Int32 captHistScore(Move move, Bitboard threats, Piece movedPiece, Piece capturedPiece) const {
             assert(move != Move::NULL_MOVE);
             const bool fromThreat = threats.get(move.from().index());
             const bool toThreat = threats.get(move.to().index());
             return captHistTable_[capturedPiece.type().index()][movedPiece.index()][move.to().index()][fromThreat][toThreat].value();
         }
 
-        void updateMainHist(Move move, Bitboard threats, Color color, Int32 bonus) noexcept {
+        void updateMainHist(Move move, Bitboard threats, Color color, Int32 bonus) {
             assert(move != Move::NULL_MOVE);
             const bool fromThreat = threats.get(move.from().index());
             const bool toThreat = threats.get(move.to().index());
             mainHistTable_[color.index()][move.fromTo()][fromThreat][toThreat].update(bonus * MAIN_HIST_UPDATE_WEIGHT / 1024);
         }
 
-        void updatePawnHist(Move move, Piece movedPiece, UInt64 hash, Int32 bonus) noexcept {
+        void updatePawnHist(Move move, Piece movedPiece, UInt64 hash, Int32 bonus) {
             assert(move != Move::NULL_MOVE);
             pawnHistTable_[hash % PAWN_HIST_SIZE][movedPiece.index()][move.to().index()].update(bonus * PAWN_HIST_UPDATE_WEIGHT / 1024);
         }
 
         void updateContHist(std::span<const HistoryStackEntry> stack, USize ply, USize offset, Move move, Piece movedPiece, Int32 bonus,
-            Int32 base) noexcept {
+            Int32 base) {
             if (ply >= offset && stack[ply - offset].contHistSubtable != nullptr) {
                 (*stack[ply - offset].contHistSubtable)[movedPiece.index()][move.to().index()].update(bonus, base);
             }
         }
 
-        void updateCaptHist(Move move, Bitboard threats, Piece movedPiece, Piece capturedPiece, Int32 bonus) noexcept {
+        void updateCaptHist(Move move, Bitboard threats, Piece movedPiece, Piece capturedPiece, Int32 bonus) {
             assert(move != Move::NULL_MOVE);
             const bool fromThreat = threats.get(move.from().index());
             const bool toThreat = threats.get(move.to().index());
@@ -280,9 +278,9 @@ namespace Sift {
 
     class SharedHistory {
     public:
-        SharedHistory() noexcept { reset(); }
+        SharedHistory() { reset(); }
 
-        void reset() noexcept {
+        void reset() {
             std::memset(&pawnCorrHistTable_, 0, sizeof(pawnCorrHistTable_));
             std::memset(&nonPawnCorrHistTable_, 0, sizeof(nonPawnCorrHistTable_));
             std::memset(&minorPieceCorrHistTable_, 0, sizeof(minorPieceCorrHistTable_));
@@ -290,7 +288,7 @@ namespace Sift {
             std::memset(&threatsCorrHistTable_, 0, sizeof(threatsCorrHistTable_));
         }
 
-        Int32 correction(const Position& position, std::span<const HistoryStackEntry> stack, USize ply) const noexcept {
+        Int32 correction(const Position& position, std::span<const HistoryStackEntry> stack, USize ply) const {
             const Color color = position.sideToMove();
 
             Int32 correction = 0;
@@ -314,7 +312,7 @@ namespace Sift {
         }
 
         void updateCorrHist(const Position& position, std::span<const HistoryStackEntry> stack, USize ply, Int32 fdepth, Int32 score,
-            Int32 staticEval) noexcept {
+            Int32 staticEval) {
             const Color color = position.sideToMove();
 
             const Int32 bonus = std::clamp((score - staticEval) * fdepth / 1024, -CORR_HIST_PENALTY_MAX, CORR_HIST_BONUS_MAX);
@@ -343,66 +341,66 @@ namespace Sift {
         MajorPieceCorrHistTable majorPieceCorrHistTable_;
         ThreatsCorrHistTable threatsCorrHistTable_;
 
-        constexpr Int32 pawnCorrHistScore(const Position& position, Color color) const noexcept {
+        constexpr Int32 pawnCorrHistScore(const Position& position, Color color) const {
             return pawnCorrHistTable_[color.index()][position.pawnHash() % CORR_HIST_SIZE].value();
         }
 
-        constexpr Int32 friendlyNonPawnCorrHistScore(const Position& position, Color color) const noexcept {
+        constexpr Int32 friendlyNonPawnCorrHistScore(const Position& position, Color color) const {
             return nonPawnCorrHistTable_[color.index()][color.index()][position.nonPawnHash(color) % CORR_HIST_SIZE].value();
         }
 
-        constexpr Int32 enemyNonPawnCorrHistScore(const Position& position, Color color) const noexcept {
+        constexpr Int32 enemyNonPawnCorrHistScore(const Position& position, Color color) const {
             return nonPawnCorrHistTable_[color.index()][(~color).index()][position.nonPawnHash(~color) % CORR_HIST_SIZE].value();
         }
 
-        constexpr Int32 minorPieceCorrHistScore(const Position& position, Color color) const noexcept {
+        constexpr Int32 minorPieceCorrHistScore(const Position& position, Color color) const {
             return minorPieceCorrHistTable_[color.index()][position.minorPieceHash() % CORR_HIST_SIZE].value();
         }
 
-        constexpr Int32 majorPieceCorrHistScore(const Position& position, Color color) const noexcept {
+        constexpr Int32 majorPieceCorrHistScore(const Position& position, Color color) const {
             return majorPieceCorrHistTable_[color.index()][position.majorPieceHash() % CORR_HIST_SIZE].value();
         }
 
-        constexpr Int32 threatsCorrHistScore(const Position& position, Color color) const noexcept {
+        constexpr Int32 threatsCorrHistScore(const Position& position, Color color) const {
             const UInt64 threatHash = Utils::murmurHash3((position.threats()).bits());
             return threatsCorrHistTable_[color.index()][threatHash % CORR_HIST_SIZE].value();
         }
 
         constexpr Int32 contCorrHistScore(std::span<const HistoryStackEntry> stack, USize ply, USize offset, Move move,
-            Piece movedPiece) const noexcept {
+            Piece movedPiece) const {
             if (ply >= offset && stack[ply - offset].contCorrHistSubtable != nullptr) {
                 return (*stack[ply - offset].contCorrHistSubtable)[movedPiece.index()][move.to().index()].value();
             }
             return 0;
         }
 
-        void updatePawnCorrHist(const Position& position, Color color, Int32 bonus) noexcept {
+        void updatePawnCorrHist(const Position& position, Color color, Int32 bonus) {
             pawnCorrHistTable_[color.index()][position.pawnHash() % CORR_HIST_SIZE].update(bonus);
         }
 
-        void updateFriendlyNonPawnCorrHist(const Position& position, Color color, Int32 bonus) noexcept {
+        void updateFriendlyNonPawnCorrHist(const Position& position, Color color, Int32 bonus) {
             nonPawnCorrHistTable_[color.index()][color.index()][position.nonPawnHash(color) % CORR_HIST_SIZE].update(bonus);
         }
 
-        void updateEnemyNonPawnCorrHist(const Position& position, Color color, Int32 bonus) noexcept {
+        void updateEnemyNonPawnCorrHist(const Position& position, Color color, Int32 bonus) {
             nonPawnCorrHistTable_[color.index()][(~color).index()][position.nonPawnHash(~color) % CORR_HIST_SIZE].update(bonus);
         }
 
-        void updateMinorPieceCorrHist(const Position& position, Color color, Int32 bonus) noexcept {
+        void updateMinorPieceCorrHist(const Position& position, Color color, Int32 bonus) {
             minorPieceCorrHistTable_[color.index()][position.minorPieceHash() % CORR_HIST_SIZE].update(bonus);
         }
 
-        void updateMajorPieceCorrHist(const Position& position, Color color, Int32 bonus) noexcept {
+        void updateMajorPieceCorrHist(const Position& position, Color color, Int32 bonus) {
             majorPieceCorrHistTable_[color.index()][position.majorPieceHash() % CORR_HIST_SIZE].update(bonus);
         }
 
-        void updateThreatsCorrHist(const Position& position, Color color, Int32 bonus) noexcept {
+        void updateThreatsCorrHist(const Position& position, Color color, Int32 bonus) {
             const UInt64 threatHash = Utils::murmurHash3((position.threats()).bits());
             threatsCorrHistTable_[color.index()][threatHash % CORR_HIST_SIZE].update(bonus);
         }
 
         void updateContCorrHist(std::span<const HistoryStackEntry> stack, USize ply, USize offset, Move move, Piece movedPiece,
-            Int32 bonus) noexcept {
+            Int32 bonus) {
             if (ply >= offset && stack[ply - offset].contCorrHistSubtable != nullptr) {
                 (*stack[ply - offset].contCorrHistSubtable)[movedPiece.index()][move.to().index()].update(bonus);
             }

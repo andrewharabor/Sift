@@ -60,12 +60,12 @@ namespace Sift {
             resizeTT();
         }
 
-        ~Search() noexcept {
+        ~Search() {
             if (running()) { stop(); }
             joinThreads();
         }
 
-        void setThreads() noexcept {
+        void setThreads() {
             USize count = (OPTIONS.has("Threads")) ? static_cast<USize>(OPTIONS["Threads"].spinValue()) : OptionList::DEFAULT_THREADS;
             if (threads_.size() != count) {
                 joinThreads();
@@ -80,7 +80,7 @@ namespace Sift {
             }
         }
 
-        void newGame() noexcept {
+        void newGame() {
             for (auto& thread : threads_) {
                 thread->reset();
                 thread->history.reset();
@@ -90,7 +90,7 @@ namespace Sift {
             for (USize node = 0; node < NUMA::nodeCount(); node++) { sharedHistory_.getForNode(node)->reset(); }
         }
 
-        void run(Position& position, const Limits& limits) noexcept {
+        void run(Position& position, const Limits& limits) {
             setStop(false);
             timeManager_.update(limits, position.sideToMove());
             timeManager_.start();
@@ -161,7 +161,7 @@ namespace Sift {
             }
         }
 
-        UInt64 bench(Position& position, const Limits& limits) noexcept {
+        UInt64 bench(Position& position, const Limits& limits) {
             printInfo_ = false;
 
             run(position, limits);
@@ -177,7 +177,7 @@ namespace Sift {
             return nodes;
         }
 
-        bool running() const noexcept {
+        bool running() const {
             for (const auto& thread : threads_) {
                 std::lock_guard<std::mutex> lock(thread->mutex);
                 if (thread->flag == ThreadFlag::START) { return true; }
@@ -185,14 +185,14 @@ namespace Sift {
             return false;
         }
 
-        void stop() noexcept {
+        void stop() {
             setStop(true);
             for (auto& thread : threads_) { thread->wait(); }
         }
 
-        void ponderHit() noexcept { setPonderHit(true); }
+        void ponderHit() { setPonderHit(true); }
 
-        void resizeTT() noexcept {
+        void resizeTT() {
             USize sizeMB = (OPTIONS.has("Hash")) ? static_cast<USize>(OPTIONS["Hash"].spinValue()) : OptionList::DEFAULT_HASH_MB;
             tt_.resize(sizeMB, threads_.size());
         }
@@ -225,11 +225,11 @@ namespace Sift {
 
         bool printInfo_;
 
-        void joinThreads() noexcept {
+        void joinThreads() {
             for (auto& thread : threads_) { thread->join(); }
         }
 
-        void threadLoop(Thread& thread) noexcept {
+        void threadLoop(Thread& thread) {
             NUMA::bindThread(thread.id);
 
             while (true) {
@@ -251,7 +251,7 @@ namespace Sift {
             }
         }
 
-        void searchRoot(Thread& thread) noexcept {
+        void searchRoot(Thread& thread) {
             if (thread.rootMoves.empty() || thread.position.draw(0, thread.rootMoves.empty())) {
                 if (thread.main()) {
                     if (printInfo_) { printNoMoveSearchInfo(thread); }
@@ -378,7 +378,7 @@ namespace Sift {
         }
 
         template<bool PV_NODE, bool ROOT_NODE>
-        Int32 search(Thread& thread, Int32 fdepth, Int32 alpha, Int32 beta, USize ply, USize moveStackIdx, bool cutNode) noexcept {
+        Int32 search(Thread& thread, Int32 fdepth, Int32 alpha, Int32 beta, USize ply, USize moveStackIdx, bool cutNode) {
             static_assert(PV_NODE || !ROOT_NODE);
             assert(alpha < beta);
             assert(!(PV_NODE && cutNode));
@@ -1152,7 +1152,7 @@ namespace Sift {
         }
 
         template<bool PV_NODE>
-        Int32 qsearch(Thread& thread, Int32 alpha, Int32 beta, USize ply, USize moveStackIdx) noexcept {
+        Int32 qsearch(Thread& thread, Int32 alpha, Int32 beta, USize ply, USize moveStackIdx) {
             Position& position = thread.position;
             std::span<const HistoryStackEntry> histStack = thread.histStack;
             History& history = thread.history;
@@ -1312,7 +1312,7 @@ namespace Sift {
             return bestScore;
         }
 
-        const Thread& selectThread() const noexcept {
+        const Thread& selectThread() const {
             if (threads_.size() == 1) { return *threads_[0]; }
 
             Int32 lowestRootScore = Score::MAX;
@@ -1385,7 +1385,7 @@ namespace Sift {
             return *bestThread;
         }
 
-        bool positionDraw(Thread& thread, USize ply) const noexcept {
+        bool positionDraw(Thread& thread, USize ply) const {
             bool noMoves = false;
             if (thread.position.halfmoves() >= 100) {
                 MoveList moves;
@@ -1395,7 +1395,7 @@ namespace Sift {
             return thread.position.draw(ply, noMoves);
         }
 
-        void makeMove(Thread& thread, Move move, USize ply) noexcept {
+        void makeMove(Thread& thread, Move move, USize ply) {
             assert(move != Move::NULL_MOVE);
 
             SearchStackEntry& curr = thread.stack[ply];
@@ -1416,7 +1416,7 @@ namespace Sift {
             thread.incNodes();
         }
 
-        void unmakeMove(Thread& thread, USize ply) noexcept {
+        void unmakeMove(Thread& thread, USize ply) {
             thread.position.unmakeMove();
             thread.nnue.unmakeMove();
 
@@ -1434,7 +1434,7 @@ namespace Sift {
             currHist.contCorrHistSubtable = nullptr;
         }
 
-        void makeNullMove(Thread& thread, USize ply) noexcept {
+        void makeNullMove(Thread& thread, USize ply) {
             SearchStackEntry& curr = thread.stack[ply];
             curr.move = Move::NULL_MOVE;
             curr.quiet = false;
@@ -1451,7 +1451,7 @@ namespace Sift {
             thread.position.makeNullMove();
         }
 
-        void unmakeNullMove(Thread& thread, USize ply) noexcept {
+        void unmakeNullMove(Thread& thread, USize ply) {
             thread.position.unmakeMove();
 
             SearchStackEntry& curr = thread.stack[ply];
@@ -1468,7 +1468,7 @@ namespace Sift {
             currHist.contCorrHistSubtable = nullptr;
         }
 
-        void printSearchInfo(const Thread& thread, USize pvIdx, Int32 depth) const noexcept {
+        void printSearchInfo(const Thread& thread, USize pvIdx, Int32 depth) const {
             const RootMove& rootMove = thread.rootMoves[pvIdx];
 
             SearchInfo info;
@@ -1506,7 +1506,7 @@ namespace Sift {
             uciSearchInfo_(info);
         }
 
-        void printNoMoveSearchInfo(const Thread& thread) const noexcept {
+        void printNoMoveSearchInfo(const Thread& thread) const {
             SearchInfo info;
             info.depth = 0;
             info.selDepth = 0;
@@ -1527,12 +1527,12 @@ namespace Sift {
             uciSearchInfo_(info);
         }
 
-        bool shouldStop() const noexcept { return stop_.load(std::memory_order_relaxed); }
+        bool shouldStop() const { return stop_.load(std::memory_order_relaxed); }
 
-        void setStop(bool value) noexcept { stop_.store(value, std::memory_order_relaxed); }
+        void setStop(bool value) { stop_.store(value, std::memory_order_relaxed); }
 
-        bool gotPonderHit() const noexcept { return ponderHit_.load(std::memory_order_relaxed); }
+        bool gotPonderHit() const { return ponderHit_.load(std::memory_order_relaxed); }
 
-        void setPonderHit(bool value) noexcept { ponderHit_.store(value, std::memory_order_relaxed); }
+        void setPonderHit(bool value) { ponderHit_.store(value, std::memory_order_relaxed); }
     };
 }

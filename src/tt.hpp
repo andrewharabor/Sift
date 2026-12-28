@@ -23,19 +23,19 @@ namespace Sift {
         bool pv;
         TTBound bound;
 
-        constexpr TTEntry() noexcept :
+        constexpr TTEntry() :
             score(Score::NONE), staticEval(Score::NONE), move(Move::NULL_MOVE), fdepth(0), pv(false), bound(TTBound::NONE) {}
     };
 
     class TT {
     public:
-        explicit TT(USize sizeMB) noexcept : table_(nullptr), size_(0), capacity_(0), age_(0) { resize(sizeMB, 1); }
+        explicit TT(USize sizeMB) : table_(nullptr), size_(0), capacity_(0), age_(0) { resize(sizeMB, 1); }
 
-        ~TT() noexcept {
+        ~TT() {
             if (table_) { Utils::alignedFree(table_); }
         }
 
-        void resize(USize sizeMB, USize numThreads) noexcept {
+        void resize(USize sizeMB, USize numThreads) {
             assert(sizeMB > 0);
 
             const USize newSize = (sizeMB * 1024 * 1024) / sizeof(Cluster);
@@ -47,7 +47,7 @@ namespace Sift {
             reset(numThreads);
         }
 
-        void reset(USize numThreads) noexcept {
+        void reset(USize numThreads) {
             age_ = 0;
             std::vector<std::jthread> threads;
             threads.reserve(numThreads);
@@ -60,7 +60,7 @@ namespace Sift {
             }
         }
 
-        inline bool probe(TTEntry& entry, UInt64 hash, Int32 ply, Int32 halfmoves) const noexcept {
+        inline bool probe(TTEntry& entry, UInt64 hash, Int32 ply, Int32 halfmoves) const {
             const Cluster& cluster = table_[index(hash)];
             const UInt16 hash16 = static_cast<UInt16>(hash & 0xFFFF);
             for (USize i = 0; i < CLUSTER_SIZE; i++) {
@@ -79,7 +79,7 @@ namespace Sift {
             return false;
         }
 
-        inline void store(UInt64 hash, Int32 ply, Int32 score, Int32 staticEval, Move move, Int32 fdepth, bool pv, TTBound bound) noexcept {
+        inline void store(UInt64 hash, Int32 ply, Int32 score, Int32 staticEval, Move move, Int32 fdepth, bool pv, TTBound bound) {
             const UInt16 hash16 = static_cast<UInt16>(hash & 0xFFFF);
             Cluster& cluster = table_[index(hash)];
             Int32 replaceQuality = std::numeric_limits<Int32>::max();
@@ -111,9 +111,9 @@ namespace Sift {
             }
         }
 
-        inline void prefetch(UInt64 hash) const noexcept { Utils::prefetchPtr(static_cast<const void*>(&table_[index(hash)])); }
+        inline void prefetch(UInt64 hash) const { Utils::prefetchPtr(static_cast<const void*>(&table_[index(hash)])); }
 
-        constexpr USize hashfull() const noexcept {
+        constexpr USize hashfull() const {
             USize count = 0;
             USize sampleSize = std::min(size_, USize(1000));
             for (USize i = 0; i < sampleSize; i++) {
@@ -125,7 +125,7 @@ namespace Sift {
             return (count * 1000) / (sampleSize * CLUSTER_SIZE);
         }
 
-        constexpr void age() noexcept { age_ = (age_ + 1) & MAX_AGE; }
+        constexpr void age() { age_ = (age_ + 1) & MAX_AGE; }
 
     private:
         static constexpr USize CLUSTER_SIZE = 5;
@@ -163,12 +163,12 @@ namespace Sift {
         USize capacity_;
         Int32 age_;
 
-        constexpr Int32 quality(Int32 age, Int32 fdepth) const noexcept {
+        constexpr Int32 quality(Int32 age, Int32 fdepth) const {
             Int32 ageDiff = (MAX_AGE + 1 + age_ - age) & MAX_AGE;
             return TT_QUALITY_DEPTH_SCALE * fdepth / FDEPTH_SCALE - (TT_QUALITY_AGE_DIFF_SCALE * ageDiff);
         }
 
-        constexpr Int16 scoreToRaw(Int32 score, Int32 ply) const noexcept {
+        constexpr Int16 scoreToRaw(Int32 score, Int32 ply) const {
             if (Score::loss(score)) {
                 return static_cast<Int16>(score - ply);
             } else if (Score::win(score)) {
@@ -177,7 +177,7 @@ namespace Sift {
             return static_cast<Int16>(score);
         }
 
-        constexpr Int32 scoreFromRaw(Int16 score, Int32 ply, Int32 halfmoves) const noexcept {
+        constexpr Int32 scoreFromRaw(Int16 score, Int32 ply, Int32 halfmoves) const {
             const Int32 score32 = static_cast<Int32>(score);
             if (Score::loss(score32)) {
                 if (Score::mated(score32) && Score::MATE + score > 100 - halfmoves) { return Score::LOSS + 1; }
@@ -192,9 +192,9 @@ namespace Sift {
             return score32;
         }
 
-        constexpr USize index(UInt64 hash) const noexcept { return Utils::mulHi64(hash, size_); }
+        constexpr USize index(UInt64 hash) const { return Utils::mulHi64(hash, size_); }
 
-        void allocate(USize newSize) noexcept {
+        void allocate(USize newSize) {
             assert(table_ == nullptr);
             assert(size_ == 0);
             assert(capacity_ == 0);
@@ -217,7 +217,7 @@ namespace Sift {
             capacity_ = trueNewSize / sizeof(Cluster);
         }
 
-        void deallocate() noexcept {
+        void deallocate() {
             if (table_ == nullptr) { return; }
 
             assert(size_ > 0);

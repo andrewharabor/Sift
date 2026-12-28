@@ -28,25 +28,25 @@ namespace Sift {
 
         Tunable(const std::string& name, Int32 value, Int32 min, Int32 max, Callback callback);
 
-        constexpr operator Int32() const noexcept { return value_; }
+        constexpr operator Int32() const { return value_; }
 
-        const std::string& name() const noexcept { return name_; }
+        const std::string& name() const { return name_; }
 
-        constexpr Int32& value() noexcept { return value_; }
+        constexpr Int32& value() { return value_; }
 
-        constexpr Int32 value() const noexcept { return value_; }
+        constexpr Int32 value() const { return value_; }
 
-        constexpr Int32 min() const noexcept { return min_; }
+        constexpr Int32 min() const { return min_; }
 
-        constexpr Int32 max() const noexcept { return max_; }
+        constexpr Int32 max() const { return max_; }
 
-        constexpr Float64 step() const noexcept { return std::abs(max_ - min_) / 20.0; }
+        constexpr Float64 step() const { return std::abs(max_ - min_) / 20.0; }
 
-        constexpr Float64 learningRate() const noexcept { return 0.002; }
+        constexpr Float64 learningRate() const { return 0.002; }
 
-        Callback callback() const noexcept { return callback_; }
+        Callback callback() const { return callback_; }
 
-        constexpr void update(Int32 value) noexcept {
+        constexpr void update(Int32 value) {
             value_ = std::clamp(value, min_, max_);
             callback_();
         }
@@ -61,17 +61,17 @@ namespace Sift {
 
     class TunableList {
     public:
-        constexpr TunableList() noexcept : tunables_() {}
+        constexpr TunableList() : tunables_() {}
 
-        static void init() noexcept;
+        static void init();
 
-        constexpr std::vector<Tunable*>::iterator begin() noexcept { return tunables_.begin(); }
+        constexpr std::vector<Tunable*>::iterator begin() { return tunables_.begin(); }
 
-        constexpr std::vector<Tunable*>::const_iterator begin() const noexcept { return tunables_.begin(); }
+        constexpr std::vector<Tunable*>::const_iterator begin() const { return tunables_.begin(); }
 
-        constexpr std::vector<Tunable*>::iterator end() noexcept { return tunables_.end(); }
+        constexpr std::vector<Tunable*>::iterator end() { return tunables_.end(); }
 
-        constexpr std::vector<Tunable*>::const_iterator end() const noexcept { return tunables_.end(); }
+        constexpr std::vector<Tunable*>::const_iterator end() const { return tunables_.end(); }
 
         void add(Tunable& tunable) { tunables_.push_back(&tunable); }
 
@@ -84,7 +84,7 @@ namespace Sift {
             }
         }
 
-        void openBenchConfig() const noexcept {
+        void openBenchConfig() const {
             for (const Tunable* tunable : tunables_) {
                 std::cout << tunable->name() + ", int, " + std::to_string(tunable->value()) + ", " + std::to_string(tunable->min()) + ", " +
                                  std::to_string(tunable->max()) + ", " + std::to_string(tunable->step()) + ", " +
@@ -93,7 +93,7 @@ namespace Sift {
             }
         }
 
-        void weatherFactoryConfig() const noexcept {
+        void weatherFactoryConfig() const {
             std::cout << "{" << std::endl;
             bool first = true;
             for (const Tunable* tunable : tunables_) {
@@ -527,7 +527,7 @@ namespace Sift {
     TUNABLE(QSEARCH_CAPTURE_BONUS, 100, 0, 512);
     TUNABLE(QSEARCH_CAPTURE_PENALTY, 100, 0, 512);
 
-    inline void TunableList::init() noexcept {
+    inline void TunableList::init() {
         SEE::init();
         LMR::init();
     }

@@ -53,23 +53,21 @@ namespace Sift {
         static constexpr Int32 SCORE_CUTOFF = 180;
         static constexpr Int32 SLOPE = 874;
 
-        static constexpr bool needsMirror(Square kingSquare) noexcept { return kingSquare.file() > File::D; }
+        static constexpr bool needsMirror(Square kingSquare) { return kingSquare.file() > File::D; }
 
-        static constexpr Square mirror(Square square, Square kingSquare) noexcept {
-            return (needsMirror(kingSquare)) ? square.mirrored() : square;
-        }
+        static constexpr Square mirror(Square square, Square kingSquare) { return (needsMirror(kingSquare)) ? square.mirrored() : square; }
 
-        static constexpr USize kingBucket(Color color, Square kingSquare) noexcept {
+        static constexpr USize kingBucket(Color color, Square kingSquare) {
             kingSquare = (color == Color::WHITE) ? kingSquare : kingSquare.flipped();
             return Arch::KING_BUCKET_LAYOUT[kingSquare.index()];
         }
 
-        static constexpr USize refreshTableIdx(Color color, Square kingSquare) noexcept {
+        static constexpr USize refreshTableIdx(Color color, Square kingSquare) {
             kingSquare = (color == Color::WHITE) ? kingSquare : kingSquare.flipped();
             return Arch::KING_BUCKET_LAYOUT[kingSquare.index()] * 2 + needsMirror(kingSquare);
         }
 
-        static constexpr bool needsRefresh(Color color, Square prevKingSquare, Square kingSquare) noexcept {
+        static constexpr bool needsRefresh(Color color, Square prevKingSquare, Square kingSquare) {
             assert(color != Color::NONE);
             assert(prevKingSquare != Square::NONE);
             assert(kingSquare != Square::NONE);
@@ -81,7 +79,7 @@ namespace Sift {
             return Arch::KING_BUCKET_LAYOUT[prevKingSquare.index()] != Arch::KING_BUCKET_LAYOUT[kingSquare.index()];
         }
 
-        static constexpr USize outputBucket(USize pieceCount) noexcept { return (pieceCount - 2) / (32 / Arch::OUTPUT_BUCKET_COUNT); }
+        static constexpr USize outputBucket(USize pieceCount) { return (pieceCount - 2) / (32 / Arch::OUTPUT_BUCKET_COUNT); }
 
     private:
     };

@@ -23,7 +23,7 @@ namespace Sift {
     struct Vector {
         __m512i raw;
 
-        FORCE_INLINE Vector flipped() const noexcept { return Vector{_mm512_shuffle_i64x2(raw, raw, 0b01001110)}; }
+        FORCE_INLINE Vector flipped() const { return Vector{_mm512_shuffle_i64x2(raw, raw, 0b01001110)}; }
     };
 
     struct Permutation {
@@ -36,18 +36,18 @@ namespace Sift {
     struct Vector {
         Array<__m256i, 2> raw;
 
-        FORCE_INLINE Vector flipped() const noexcept { return Vector{{raw[1], raw[0]}}; }
+        FORCE_INLINE Vector flipped() const { return Vector{{raw[1], raw[0]}}; }
 
-        FORCE_INLINE BitRays mask() const noexcept {
+        FORCE_INLINE BitRays mask() const {
             return static_cast<UInt32>(_mm256_movemask_epi8(raw[0])) | (static_cast<BitRays>(_mm256_movemask_epi8(raw[1])) << 32);
         }
 
-        static FORCE_INLINE Vector load(const void* ptr) noexcept {
+        static FORCE_INLINE Vector load(const void* ptr) {
             return Vector{{_mm256_loadu_si256(static_cast<const __m256i*>(ptr)), _mm256_loadu_si256(static_cast<const __m256i*>(ptr) + 1)}};
         }
 
         template<typename Type>
-        static FORCE_INLINE Vector cast(const Type& value) noexcept
+        static FORCE_INLINE Vector cast(const Type& value)
         requires(sizeof(Type) == sizeof(__m256i) * 2)
         {
             return load(&value);
@@ -64,14 +64,14 @@ namespace Sift {
     struct Vector {
         uint8x16x4_t raw;
 
-        explicit FORCE_INLINE Vector(uint8x16x4_t raw) noexcept : raw(raw) {}
+        explicit FORCE_INLINE Vector(uint8x16x4_t raw) : raw(raw) {}
 
-        explicit FORCE_INLINE Vector(uint8x16_t value0, uint8x16_t value1, uint8x16_t value2, uint8x16_t value3) noexcept :
+        explicit FORCE_INLINE Vector(uint8x16_t value0, uint8x16_t value1, uint8x16_t value2, uint8x16_t value3) :
             raw({value0, value1, value2, value3}) {}
 
-        FORCE_INLINE Vector flipped() const noexcept { return Vector{raw.val[2], raw.val[3], raw.val[0], raw.val[1]}; }
+        FORCE_INLINE Vector flipped() const { return Vector{raw.val[2], raw.val[3], raw.val[0], raw.val[1]}; }
 
-        FORCE_INLINE BitRays mask() const noexcept {
+        FORCE_INLINE BitRays mask() const {
             const uint8x16_t mask{0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80};
             const auto vec = vpaddq_u8(vpaddq_u8(vandq_u8(raw.val[0], mask), vandq_u8(raw.val[1], mask)),
                 vpaddq_u8(vandq_u8(raw.val[2], mask), vandq_u8(raw.val[3], mask)));
@@ -217,14 +217,13 @@ namespace Sift {
 
 #if defined(USE_VBMI)
 
-        static FORCE_INLINE Permutation permutation(Square square) noexcept {
+        static FORCE_INLINE Permutation permutation(Square square) {
             const auto indices = _mm512_loadu_si512(PERMUTATIONS[square.index()].data());
             const auto valid = _mm512_testn_epi8_mask(indices, _mm512_set1_epi8(0x80));
             return Permutation{Vector{indices}, valid};
         };
 
-        static FORCE_INLINE std::pair<Vector, Vector> permuteMailbox(const Permutation& perm,
-            const std::span<const Piece, 64> mailbox) noexcept {
+        static FORCE_INLINE std::pair<Vector, Vector> permuteMailbox(const Permutation& perm, const std::span<const Piece, 64> mailbox) {
             const auto pieceBits = _mm512_broadcast_i32x4(_mm_loadu_si128(reinterpret_cast<const __m128i*>(PIECE_BITS.data())));
             const auto maskedMailbox = _mm512_loadu_si512(mailbox.data());
             const auto permuted = _mm512_permutexvar_epi8(perm.indices.raw, maskedMailbox);
@@ -233,7 +232,7 @@ namespace Sift {
         }
 
         static FORCE_INLINE std::pair<Vector, Vector> permuteMailbox(const Permutation& perm, const std::span<const Piece, 64> mailbox,
-            Square ignore) noexcept {
+            Square ignore) {
             const auto pieceBits = _mm512_broadcast_i32x4(_mm_loadu_si128(reinterpret_cast<const __m128i*>(PIECE_BITS.data())));
             const auto maskedMailbox = _mm512_mask_blend_epi8(Bitboard(ignore).bits(), _mm512_loadu_si512(mailbox.data()),
                 _mm512_set1_epi8(static_cast<UInt8>(Piece::NONE)));
@@ -242,41 +241,39 @@ namespace Sift {
             return {Vector{permuted}, Vector{bits}};
         }
 
-        static FORCE_INLINE BitRays closestOccupied(Vector bits) noexcept {
+        static FORCE_INLINE BitRays closestOccupied(Vector bits) {
             const BitRays occupied = _mm512_test_epi8_mask(bits.raw, bits.raw);
             const BitRays o = occupied | 0x8181818181818181;
             return (o ^ (o - 0x0303030303030303)) & occupied;
         }
 
-        static FORCE_INLINE BitRays rayFill(BitRays bitRays) noexcept {
+        static FORCE_INLINE BitRays rayFill(BitRays bitRays) {
             bitRays = (bitRays + 0x7E7E7E7E7E7E7E7E) & 0x8080808080808080;
             return bitRays - (bitRays >> 7);
         }
 
-        static FORCE_INLINE BitRays outgoingThreats(Piece piece, BitRays closest) noexcept {
-            return OUTGOING_THREATS[piece.index()] & closest;
-        }
+        static FORCE_INLINE BitRays outgoingThreats(Piece piece, BitRays closest) { return OUTGOING_THREATS[piece.index()] & closest; }
 
-        static FORCE_INLINE BitRays incomingAttackers(Vector bits, BitRays closest) noexcept {
+        static FORCE_INLINE BitRays incomingAttackers(Vector bits, BitRays closest) {
             const auto mask = _mm512_loadu_si512(INCOMING_THREAT_MASK.data());
             return _mm512_test_epi8_mask(bits.raw, mask) & closest;
         }
 
-        static FORCE_INLINE BitRays incomingSliders(Vector bits, BitRays closest) noexcept {
+        static FORCE_INLINE BitRays incomingSliders(Vector bits, BitRays closest) {
             const auto mask = _mm512_loadu_si512(INCOMING_SLIDER_MASK.data());
             return _mm512_test_epi8_mask(bits.raw, mask) & closest & 0xFEFEFEFEFEFEFEFE;
         }
 
 #elif defined(USE_AVX2)
 
-        static FORCE_INLINE Permutation permutation(Square square) noexcept {
+        static FORCE_INLINE Permutation permutation(Square square) {
             const auto indices = Vector::cast(PERMUTATIONS[square.index()]);
             const Vector invalid{
                 {_mm256_cmpeq_epi8(indices.raw[0], _mm256_set1_epi8(0x80)), _mm256_cmpeq_epi8(indices.raw[1], _mm256_set1_epi8(0x80))}};
             return Permutation{indices, invalid};
         }
 
-        static FORCE_INLINE std::pair<Vector, Vector> permuteMailbox(const Permutation& perm, Vector maskedMailbox) noexcept {
+        static FORCE_INLINE std::pair<Vector, Vector> permuteMailbox(const Permutation& perm, Vector maskedMailbox) {
             const auto pieceBits = _mm256_broadcastsi128_si256(_mm_loadu_si128(reinterpret_cast<const __m128i*>(PIECE_BITS.data())));
 
             const auto halfSwizzler = [](__m256i bytes0, __m256i bytes1, __m256i indices) {
@@ -298,13 +295,12 @@ namespace Sift {
             return {permuted, bits};
         }
 
-        static FORCE_INLINE std::pair<Vector, Vector> permuteMailbox(const Permutation& perm,
-            const std::span<const Piece, 64> mailbox) noexcept {
+        static FORCE_INLINE std::pair<Vector, Vector> permuteMailbox(const Permutation& perm, const std::span<const Piece, 64> mailbox) {
             return permuteMailbox(perm, Vector::load(mailbox.data()));
         }
 
         static FORCE_INLINE std::pair<Vector, Vector> permuteMailbox(const Permutation& perm, const std::span<const Piece, 64> mailbox,
-            Square ignore) noexcept {
+            Square ignore) {
             const auto iota = Vector::cast(Array<UInt8, 64>{{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21,
                 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52,
                 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63}});
@@ -316,7 +312,7 @@ namespace Sift {
             return permuteMailbox(perm, maskedMailbox);
         }
 
-        static FORCE_INLINE BitRays closestOccupied(Vector bits) noexcept {
+        static FORCE_INLINE BitRays closestOccupied(Vector bits) {
             const Vector unoccupied{
                 {_mm256_cmpeq_epi8(bits.raw[0], _mm256_setzero_si256()), _mm256_cmpeq_epi8(bits.raw[1], _mm256_setzero_si256())}};
             const BitRays occupied = ~unoccupied.mask();
@@ -324,23 +320,21 @@ namespace Sift {
             return (o ^ (o - 0x0303030303030303)) & occupied;
         }
 
-        static FORCE_INLINE BitRays rayFill(BitRays bitRays) noexcept {
+        static FORCE_INLINE BitRays rayFill(BitRays bitRays) {
             bitRays = (bitRays + 0x7E7E7E7E7E7E7E7E) & 0x8080808080808080;
             return bitRays - (bitRays >> 7);
         }
 
-        static FORCE_INLINE BitRays outgoingThreats(Piece piece, BitRays closest) noexcept {
-            return OUTGOING_THREATS[piece.index()] & closest;
-        }
+        static FORCE_INLINE BitRays outgoingThreats(Piece piece, BitRays closest) { return OUTGOING_THREATS[piece.index()] & closest; }
 
-        static FORCE_INLINE BitRays incomingAttackers(Vector bits, BitRays closest) noexcept {
+        static FORCE_INLINE BitRays incomingAttackers(Vector bits, BitRays closest) {
             const auto mask = Vector::cast(INCOMING_THREAT_MASK);
             const Vector vec{{_mm256_cmpeq_epi8(_mm256_and_si256(bits.raw[0], mask.raw[0]), _mm256_setzero_si256()),
                 _mm256_cmpeq_epi8(_mm256_and_si256(bits.raw[1], mask.raw[1]), _mm256_setzero_si256())}};
             return ~vec.mask() & closest;
         }
 
-        static FORCE_INLINE BitRays incomingSliders(Vector bits, BitRays closest) noexcept {
+        static FORCE_INLINE BitRays incomingSliders(Vector bits, BitRays closest) {
             const auto mask = Vector::cast(INCOMING_SLIDER_MASK);
             const Vector vec{{_mm256_cmpeq_epi8(_mm256_and_si256(bits.raw[0], mask.raw[0]), _mm256_setzero_si256()),
                 _mm256_cmpeq_epi8(_mm256_and_si256(bits.raw[1], mask.raw[1]), _mm256_setzero_si256())}};

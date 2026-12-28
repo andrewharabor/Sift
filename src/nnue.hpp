@@ -22,14 +22,14 @@
 namespace Sift {
     class NNUE {
     public:
-        NNUE() noexcept : curr_(), refreshTable_(), network_() { accStack_.resize(RESERVED_STATES); }
+        NNUE() : curr_(), refreshTable_(), network_() { accStack_.resize(RESERVED_STATES); }
 
-        constexpr void load(const Network* network) noexcept {
+        constexpr void load(const Network* network) {
             assert(network != nullptr);
             network_ = network;
         }
 
-        inline void set(const Position& position) noexcept {
+        inline void set(const Position& position) {
             assert(network_ != nullptr);
 
             curr_ = &accStack_[0];
@@ -49,7 +49,7 @@ namespace Sift {
             }
         }
 
-        inline BoardObserver makeMove() noexcept {
+        inline BoardObserver makeMove() {
             curr_++;
             curr_->updates.reset();
             curr_->setPSQDirty();
@@ -57,12 +57,12 @@ namespace Sift {
             return BoardObserver(curr_->updates);
         }
 
-        inline void unmakeMove() noexcept {
+        inline void unmakeMove() {
             assert(curr_ > &accStack_[0]);
             curr_--;
         }
 
-        inline Int32 forward(const Position& position) noexcept {
+        inline Int32 forward(const Position& position) {
             assert(network_ != nullptr);
             assert(curr_ >= &accStack_[0] && curr_ <= &accStack_.back());
 
@@ -89,7 +89,7 @@ namespace Sift {
         const Network* network_;
 
         void updatePSQFeatures(const Accumulator& prev, UpdatableAccumulator& curr, const Updates& updates, Color color,
-            Square kingSquare) noexcept {
+            Square kingSquare) {
             assert(!updates.needsPSQRefresh(color));
 
             if (updates.psqAddSize == 0 && updates.psqSubSize == 0) { return; }
@@ -118,7 +118,7 @@ namespace Sift {
 
         template<bool ZERO_INIT>
         FORCE_INLINE void accumulateThreatChanges(std::span<Int16, Arch::L1_SIZE> acc, std::span<const Int16, Arch::L1_SIZE> source,
-            const Network* network, std::span<const UInt16> adds, std::span<const UInt16> subs) noexcept {
+            const Network* network, std::span<const UInt16> adds, std::span<const UInt16> subs) {
             static constexpr USize CHUNK_SIZE = SIMD::CHUNK_INT16;
             static constexpr USize CHUNKS = Arch::L1_SIZE / CHUNK_SIZE;
 
@@ -175,7 +175,7 @@ namespace Sift {
 #endif
 
         FORCE_INLINE void writePPChanges(Color color, Square kingSquare, Bitboard whiteBefore, Bitboard blackBefore, Bitboard whiteAfter,
-            Bitboard blackAfter, std::span<UInt16> adds, std::span<UInt16> subs, USize& addOffset, USize& subOffset) noexcept {
+            Bitboard blackAfter, std::span<UInt16> adds, std::span<UInt16> subs, USize& addOffset, USize& subOffset) {
 #if defined(USE_VBMI2)
 
             const UInt8 squareMask = ((color == Color::BLACK) ? 0b111000 : 0) ^ ((Arch::needsMirror(kingSquare)) ? 0b000111 : 0);
@@ -316,7 +316,7 @@ namespace Sift {
 #endif
         }
 
-        inline void addThreatFeatures(std::span<Int16, Arch::L1_SIZE> acc, Color color, const Position& position) noexcept {
+        inline void addThreatFeatures(std::span<Int16, Arch::L1_SIZE> acc, Color color, const Position& position) {
             const Square kingSquare = position.kingSquare(color);
             const Bitboard occupied = position.occupied();
             const Bitboard kings = position.pieces(PieceType::KING);
@@ -379,7 +379,7 @@ namespace Sift {
         }
 
         inline void updateThreatFeatures(UpdatableAccumulator& curr, const Accumulator& prev, const Updates& updates, Color color,
-            Square kingSquare) noexcept {
+            Square kingSquare) {
             assert(!updates.needsTIRefresh(color));
 
             Array<UInt16, 192> adds;
@@ -421,7 +421,7 @@ namespace Sift {
             curr.setThreatClean(color);
         }
 
-        inline void resetPSQAcc(Accumulator& acc, Color color, const Position& position) noexcept {
+        inline void resetPSQAcc(Accumulator& acc, Color color, const Position& position) {
             const Square kingSquare = position.kingSquare(color);
             for (UInt8 sq = 0; sq < 64; sq++) {
                 const Square square = Square(sq);
@@ -434,11 +434,11 @@ namespace Sift {
             }
         }
 
-        inline void resetThreatAcc(Accumulator& acc, Color color, const Position& position) noexcept {
+        inline void resetThreatAcc(Accumulator& acc, Color color, const Position& position) {
             addThreatFeatures(acc.data(color), color, position);
         }
 
-        inline void refreshPSQAcc(UpdatableAccumulator& curr, Color color, const Position& position) noexcept {
+        inline void refreshPSQAcc(UpdatableAccumulator& curr, Color color, const Position& position) {
             const Square kingSquare = position.kingSquare(color);
             const USize tableIdx = Arch::refreshTableIdx(color, kingSquare);
             RefreshTableEntry& entry = refreshTable_.entries[tableIdx];
@@ -507,12 +507,12 @@ namespace Sift {
             curr.setPSQClean(color);
         }
 
-        inline void refreshThreatAcc(UpdatableAccumulator& curr, Color color, const Position& position) noexcept {
+        inline void refreshThreatAcc(UpdatableAccumulator& curr, Color color, const Position& position) {
             resetThreatAcc(curr.threatAcc, color, position);
             curr.setThreatClean(color);
         }
 
-        inline void update(const Position& position) noexcept {
+        inline void update(const Position& position) {
             assert(network_ != nullptr);
 
             for (const Color color : {Color::WHITE, Color::BLACK}) {

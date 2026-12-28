@@ -15,7 +15,7 @@ namespace Sift {
 #if defined(USE_VBMI2)
 
     public:
-        FORCE_INLINE void update(VecUInt8 vec1, VecUInt8 vec2) noexcept {
+        FORCE_INLINE void update(VecUInt8 vec1, VecUInt8 vec2) {
             const UInt32 mask = _mm512_kunpackw(SIMD::nonzeroMaskUInt8(vec2), SIMD::nonzeroMaskUInt8(vec1));
             const auto indices = _mm512_maskz_compress_epi16(mask, base_);
             _mm512_storeu_si512(&indices_[count_], indices);
@@ -25,9 +25,9 @@ namespace Sift {
             assert(count_ <= indices_.size());
         }
 
-        constexpr USize count() const noexcept { return count_; }
+        constexpr USize count() const { return count_; }
 
-        constexpr USize index(USize idx) const noexcept { return indices_[idx]; }
+        constexpr USize index(USize idx) const { return indices_[idx]; }
 
     private:
         static constexpr USize CHUNKS = Arch::L1_SIZE / (sizeof(Int32) / sizeof(Int8));
@@ -48,7 +48,7 @@ namespace Sift {
 #else
 
     public:
-        FORCE_INLINE void update(VecUInt8 vec1, VecUInt8 vec2) noexcept {
+        FORCE_INLINE void update(VecUInt8 vec1, VecUInt8 vec2) {
             const UInt32 mask = (SIMD::nonzeroMaskUInt8(vec2) << SIMD::CHUNK_INT32) | (SIMD::nonzeroMaskUInt8(vec1));
             for (UInt32 output = 0; output < OUTPUTS_PER_CHUNK; output++) {
                 const UInt32 byte = (mask >> (output * 8)) & 0xFF;
@@ -62,9 +62,9 @@ namespace Sift {
             assert(count_ <= indices_.size());
         }
 
-        constexpr USize count() const noexcept { return count_; }
+        constexpr USize count() const { return count_; }
 
-        constexpr USize index(USize idx) const noexcept { return indices_[idx]; }
+        constexpr USize index(USize idx) const { return indices_[idx]; }
 
     private:
         static constexpr USize ALIGNMENT = 16;

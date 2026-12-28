@@ -29,38 +29,38 @@
 #include "../attacks.hpp"
 
 namespace Sift::Internal {
-    inline UInt8 popLSB(UInt64* bits) noexcept {
+    inline UInt8 popLSB(UInt64* bits) {
         const UInt8 lsb = static_cast<UInt8>(std::countr_zero(*bits));
         *bits &= *bits - 1;
         return lsb;
     }
 
-    inline UInt64 pawnAttacks(Square square, Color color) noexcept {
+    inline UInt64 pawnAttacks(Square square, Color color) {
         Attacks::init();
         return Attacks::pawn(square, color).bits();
     }
 
-    inline UInt64 knightAttacks(Square square) noexcept {
+    inline UInt64 knightAttacks(Square square) {
         Attacks::init();
         return Attacks::knight(square).bits();
     }
 
-    inline UInt64 bishopAttacks(Square square, Bitboard occupied) noexcept {
+    inline UInt64 bishopAttacks(Square square, Bitboard occupied) {
         Attacks::init();
         return Attacks::bishop(square, occupied).bits();
     }
 
-    inline UInt64 rookAttacks(Square square, Bitboard occupied) noexcept {
+    inline UInt64 rookAttacks(Square square, Bitboard occupied) {
         Attacks::init();
         return Attacks::rook(square, occupied).bits();
     }
 
-    inline UInt64 queenAttacks(Square square, Bitboard occupied) noexcept {
+    inline UInt64 queenAttacks(Square square, Bitboard occupied) {
         Attacks::init();
         return Attacks::queen(square, occupied).bits();
     }
 
-    inline UInt64 kingAttacks(Square square) noexcept {
+    inline UInt64 kingAttacks(Square square) {
         Attacks::init();
         return Attacks::king(square).bits();
     }

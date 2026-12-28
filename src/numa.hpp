@@ -25,11 +25,11 @@ namespace Sift {
             threadMapping();
         }
 
-        static inline USize nodeCount() noexcept { return static_cast<USize>(threadMapping().size()); }
+        static inline USize nodeCount() { return static_cast<USize>(threadMapping().size()); }
 
-        static inline USize getNode(USize threadID) noexcept { return static_cast<USize>(threadID % nodeCount()); }
+        static inline USize getNode(USize threadID) { return static_cast<USize>(threadID % nodeCount()); }
 
-        static inline void bindThread(USize threadID) noexcept {
+        static inline void bindThread(USize threadID) {
             const auto node = getNode(threadID);
             const auto handle = pthread_self();
             const auto* cpuSet = &threadMapping()[node];
@@ -88,13 +88,13 @@ namespace Sift {
             data_.clear();
         }
 
-        Type* get(USize threadID) noexcept { return data_[NUMA::getNode(threadID)]; }
+        Type* get(USize threadID) { return data_[NUMA::getNode(threadID)]; }
 
-        const Type* get(USize threadID) const noexcept { return data_[NUMA::getNode(threadID)]; }
+        const Type* get(USize threadID) const { return data_[NUMA::getNode(threadID)]; }
 
-        Type* getForNode(USize nodeID) noexcept { return data_[nodeID]; }
+        Type* getForNode(USize nodeID) { return data_[nodeID]; }
 
-        const Type* getForNode(USize nodeID) const noexcept { return data_[nodeID]; }
+        const Type* getForNode(USize nodeID) const { return data_[nodeID]; }
 
     private:
         std::vector<Type*> data_;
@@ -104,13 +104,13 @@ namespace Sift {
 
     class NUMA {
     public:
-        static inline void init() noexcept {}
+        static inline void init() {}
 
-        static inline USize nodeCount() noexcept { return 1; }
+        static inline USize nodeCount() { return 1; }
 
-        static inline USize getNode(USize) noexcept { return 0; }
+        static inline USize getNode(USize) { return 0; }
 
-        static inline void bindThread(USize) noexcept {}
+        static inline void bindThread(USize) {}
     };
 
     template<typename Type>
@@ -126,13 +126,13 @@ namespace Sift {
             data_.clear();
         }
 
-        Type* get(USize threadID) noexcept { return data_[NUMA::getNode(threadID)]; }
+        Type* get(USize threadID) { return data_[NUMA::getNode(threadID)]; }
 
-        const Type* get(USize threadID) const noexcept { return data_[NUMA::getNode(threadID)]; }
+        const Type* get(USize threadID) const { return data_[NUMA::getNode(threadID)]; }
 
-        Type* getForNode(USize nodeID) noexcept { return data_[nodeID]; }
+        Type* getForNode(USize nodeID) { return data_[nodeID]; }
 
-        const Type* getForNode(USize nodeID) const noexcept { return data_[nodeID]; }
+        const Type* getForNode(USize nodeID) const { return data_[nodeID]; }
 
     private:
         std::vector<Type*> data_;
