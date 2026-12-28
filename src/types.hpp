@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 
@@ -37,4 +38,7 @@ namespace Sift {
 
     template<typename Type, USize... SIZES>
     using Array = typename Internal::ArrayImpl<Type, SIZES...>::ArrayType;
+
+    using TimePoint = std::chrono::steady_clock::time_point;
+    using MS = std::chrono::milliseconds;
 }

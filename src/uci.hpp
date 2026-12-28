@@ -1,7 +1,6 @@
 #pragma once
 
 #include <chrono>
-#include <cmath>
 #include <iomanip>
 #include <iostream>
 #include <mutex>
@@ -296,6 +295,8 @@ namespace Sift {
         }
 
         void go(std::istringstream& stream) {
+            TimePoint startTime = std::chrono::steady_clock::now();
+
             std::string token;
             Limits limits = Limits();
             limits.overhead = MS(OPTIONS["MoveOverhead"].spinValue());
@@ -359,7 +360,7 @@ namespace Sift {
                 }
             }
 
-            search_.run(position_, limits);
+            search_.run(position_, startTime, limits);
         }
 
         void ponderHit() {

@@ -13,9 +13,6 @@
 #include "utils.hpp"
 
 namespace Sift {
-    using TimePoint = std::chrono::steady_clock::time_point;
-    using MS = std::chrono::milliseconds;
-
     struct Limits {
         Int32 depth = std::numeric_limits<Int32>::max();
         UInt64 nodes = std::numeric_limits<UInt64>::max();
@@ -44,7 +41,9 @@ namespace Sift {
 
         MS elapsed() const { return std::chrono::duration_cast<MS>(std::chrono::steady_clock::now() - startTime_); }
 
-        void update(const Limits& limits, Color color) {
+        void update(TimePoint startTime, const Limits& limits, Color color) {
+            startTime_ = startTime;
+
             if (limits.clock.enabled) {
                 const MS time = std::max(MS(1), limits.clock.time[color.index()] - limits.overhead);
                 const MS increment = limits.clock.increment[color.index()];
@@ -56,6 +55,11 @@ namespace Sift {
                 softBound_ = std::chrono::duration_cast<MS>(baseTime * Utils::div100(TIME_SOFT_BOUND_SCALE));
                 hardBound_ = std::chrono::duration_cast<MS>(time * Utils::div100(TIME_HARD_BOUND_SCALE));
             }
+
+            checkCount_ = 0;
+
+            stability_ = 0;
+            prevBestMove_ = Move::NULL_MOVE;
         }
 
         void stopEarly() {
@@ -63,18 +67,11 @@ namespace Sift {
             hardBound_ = std::min(hardBound_, EARLY_STOP_BOUND);
         }
 
-        void start() {
-            checkCount_ = 0;
-            startTime_ = std::chrono::steady_clock::now();
-            stability_ = 0;
-            prevBestMove_ = Move::NULL_MOVE;
-        }
-
         bool stopSoft(const Limits& limits, Int32 depth, Move bestMove, Int32 score, UInt64 bestMoveNodes, UInt64 nodes) {
             if (limits.infinite) { return false; }
 
             if (limits.clock.enabled &&
-                elapsed() > std::chrono::duration_cast<MS>(softBound_ * softBoundScale(depth, bestMove, score, bestMoveNodes, nodes))) {
+                elapsed() >= std::chrono::duration_cast<MS>(softBound_ * softBoundScale(depth, bestMove, score, bestMoveNodes, nodes))) {
                 return true;
             }
 
@@ -93,8 +90,8 @@ namespace Sift {
             checkCount_++;
             if (checkCount_ == CHECK_INTERVAL) {
                 checkCount_ = 0;
-                if (elapsed() > limits.moveTime) { return true; }
-                if (limits.clock.enabled && elapsed() > hardBound_) { return true; }
+                if (elapsed() >= limits.moveTime) { return true; }
+                if (limits.clock.enabled && elapsed() >= hardBound_) { return true; }
             }
             return false;
         }

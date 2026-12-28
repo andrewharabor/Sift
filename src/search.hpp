@@ -4,6 +4,7 @@
 #include <atomic>
 #include <bit>
 #include <cassert>
+#include <chrono>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -90,10 +91,9 @@ namespace Sift {
             for (USize node = 0; node < NUMA::nodeCount(); node++) { sharedHistory_.getForNode(node)->reset(); }
         }
 
-        void run(Position& position, const Limits& limits) {
+        void run(Position& position, TimePoint startTime, const Limits& limits) {
             setStop(false);
-            timeManager_.update(limits, position.sideToMove());
-            timeManager_.start();
+            timeManager_.update(startTime, limits, position.sideToMove());
 
             for (auto& thread : threads_) { thread->wait(); }
 
@@ -164,7 +164,7 @@ namespace Sift {
         UInt64 bench(Position& position, const Limits& limits) {
             printInfo_ = false;
 
-            run(position, limits);
+            run(position, std::chrono::steady_clock::now(), limits);
 
             UInt64 nodes = 0;
             for (auto& thread : threads_) {
@@ -734,7 +734,7 @@ namespace Sift {
                 if constexpr (ROOT_NODE) {
                     if (thread.rootMoveIdx(move) >= thread.rootMoves.size()) { continue; }
 
-                    if (printInfo_ && thread.main() && OPTIONS["ShowCurrMove"].checkValue() && timeManager_.elapsed() > CURR_MOVE_DELAY) {
+                    if (printInfo_ && thread.main() && OPTIONS["ShowCurrMove"].checkValue() && timeManager_.elapsed() >= CURR_MOVE_DELAY) {
                         uciCurrMove_(move, movesTried + 1, thread.depth);
                     }
                 }
