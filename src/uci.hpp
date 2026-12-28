@@ -179,13 +179,13 @@ namespace Sift {
             NONE
         };
 
+        mutable std::mutex stdoutMutex_;
+
         Position position_;
         MoveList legalMoves_;
         Search search_;
 
-        mutable std::mutex stdoutMutex_;
-
-        std::unique_lock<std::mutex> lockStdout() const { return std::unique_lock<std::mutex>(stdoutMutex_); }
+        std::unique_lock<std::mutex> stdoutLock() const { return std::unique_lock<std::mutex>(stdoutMutex_); }
 
         constexpr Command command(const std::string& token) const {
             if (token == "uci") {
@@ -212,7 +212,7 @@ namespace Sift {
                 return Command::PERFT;
             } else if (token == "perfttests") {
                 return Command::PERFT_TESTS;
-            } else if (token == "board" || token == "d") {
+            } else if (token == "board") {
                 return Command::BOARD;
             } else if (token == "moves") {
                 return Command::MOVES;
@@ -224,7 +224,7 @@ namespace Sift {
                 return Command::EVAL;
             } else if (token == "raweval") {
                 return Command::RAW_EVAL;
-            } else if (token == "help" || token == "about") {
+            } else if (token == "help") {
                 return Command::HELP;
             }
 
@@ -232,7 +232,7 @@ namespace Sift {
         }
 
         void uci() const {
-            std::unique_lock<std::mutex> lock = lockStdout();
+            std::unique_lock<std::mutex> lock = stdoutLock();
 
             std::cout << "id name Sift " << TOSTRING(VERSION) << std::endl;
             std::cout << "id author andrewharabor" << std::endl;
@@ -255,7 +255,7 @@ namespace Sift {
         }
 
         void isReady() const {
-            std::unique_lock<std::mutex> lock = lockStdout();
+            std::unique_lock<std::mutex> lock = stdoutLock();
             std::cout << "readyok" << std::endl;
         }
 
@@ -371,7 +371,7 @@ namespace Sift {
         }
 
         void searchInfo(const SearchInfo& info) {
-            std::unique_lock<std::mutex> lock = lockStdout();
+            std::unique_lock<std::mutex> lock = stdoutLock();
 
             const Int32 material = position_.materialScore();
 
@@ -426,12 +426,12 @@ namespace Sift {
         }
 
         void currMove(Move move, Int32 moveNum, Int32 depth) const {
-            std::unique_lock<std::mutex> lock = lockStdout();
+            std::unique_lock<std::mutex> lock = stdoutLock();
             std::cout << "info depth " << depth << " currmove " << std::string(move) << " currmovenumber " << moveNum << std::endl;
         }
 
         void bestMove(Move move, Move ponder) const {
-            std::unique_lock<std::mutex> lock = lockStdout();
+            std::unique_lock<std::mutex> lock = stdoutLock();
             std::cout << "bestmove " << std::string(move);
             if (ponder != Move::NULL_MOVE) { std::cout << " ponder " << std::string(ponder); }
             std::cout << std::endl;
@@ -475,7 +475,7 @@ namespace Sift {
         }
 
         void bench(std::istringstream& stream) {
-            std::unique_lock<std::mutex> lock = lockStdout();
+            std::unique_lock<std::mutex> lock = stdoutLock();
 
             Int32 depth = Bench::DEFAULT_DEPTH;
             stream >> depth;
@@ -513,7 +513,7 @@ namespace Sift {
         }
 
         void perft(std::istringstream& stream) {
-            std::unique_lock<std::mutex> lock = lockStdout();
+            std::unique_lock<std::mutex> lock = stdoutLock();
 
             Int32 depth;
             stream >> depth;
@@ -550,7 +550,7 @@ namespace Sift {
         }
 
         void perftTests() {
-            std::unique_lock<std::mutex> lock = lockStdout();
+            std::unique_lock<std::mutex> lock = stdoutLock();
 
             USize testsPassed = 0;
             for (USize i = 0; i < Perft::TEST_COUNT; i++) {
@@ -577,12 +577,12 @@ namespace Sift {
         }
 
         void board() const {
-            std::unique_lock<std::mutex> lock = lockStdout();
+            std::unique_lock<std::mutex> lock = stdoutLock();
             std::cout << std::string(position_) << std::endl;
         }
 
         void moves() {
-            std::unique_lock<std::mutex> lock = lockStdout();
+            std::unique_lock<std::mutex> lock = stdoutLock();
 
             genLegalMoves();
             for (const Move move : legalMoves_) { std::cout << std::string(move) << " "; }
@@ -590,18 +590,18 @@ namespace Sift {
         }
 
         void fen() const {
-            std::unique_lock<std::mutex> lock = lockStdout();
+            std::unique_lock<std::mutex> lock = stdoutLock();
             std::cout << position_.fen() << std::endl;
         }
 
         void hash() const {
-            std::unique_lock<std::mutex> lock = lockStdout();
+            std::unique_lock<std::mutex> lock = stdoutLock();
             std::cout << std::showbase << std::uppercase << std::hex << position_.hash() << std::dec << std::nouppercase << std::noshowbase
                       << std::endl;
         }
 
         void eval() const {
-            std::unique_lock<std::mutex> lock = lockStdout();
+            std::unique_lock<std::mutex> lock = stdoutLock();
 
             if (position_.inCheck()) {
                 std::cout << "(none)";
@@ -616,7 +616,7 @@ namespace Sift {
         }
 
         void rawEval() const {
-            std::unique_lock<std::mutex> lock = lockStdout();
+            std::unique_lock<std::mutex> lock = stdoutLock();
 
             NNUE nnue = NNUE();
             nnue.load(NetLoader::get(0));
@@ -625,14 +625,14 @@ namespace Sift {
         }
 
         void help() const {
-            std::unique_lock<std::mutex> lock = lockStdout();
+            std::unique_lock<std::mutex> lock = stdoutLock();
             std::cout << "Sift " << TOSTRING(VERSION) << " by andrewharabor, a superhuman chess engine with neural network based evaluation"
                       << std::endl;
             std::cout << "https://github.com/andrewharabor/Sift" << std::endl;
         }
 
         void infoString(const std::string& info) const {
-            std::unique_lock<std::mutex> lock = lockStdout();
+            std::unique_lock<std::mutex> lock = stdoutLock();
             std::cout << "info string " << info << std::endl;
         }
 

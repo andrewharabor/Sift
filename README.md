@@ -71,13 +71,13 @@ Sift is compliant with the [UCI protocol](https://gist.github.com/DOBRO/2592c6da
 - `bench <x>`: run searches of depth `x` (with the current options) on a fixed set of internal positions
 - `perft <x>`: run a bulk-perft search of depth `x` on the current position
 - `perfttests`: run bulk-perft searches on a fixed set of internal positions
-- `board`, `d`: display the current position
+- `board`: display the current position
 - `moves`: display the legal moves for the current position
 - `fen`: display the fen-string for the current position
 - `hash`: display the internal hash for the current position
 - `eval`: display the normalized static evaluation for the current position
 - `raweval`: display the raw neural-network static evaluation for the current position
-- `help`, `about`: display a short info message
+- `help`: display a short info message
 
 ### UCI Options
 
