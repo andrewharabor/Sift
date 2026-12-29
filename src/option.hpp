@@ -13,7 +13,7 @@
 #include "utils.hpp"
 
 namespace Sift {
-    enum class OptionType { CHECK, SPIN, STRING, BUTTON, NONE };
+    enum class OptionType : UInt8 { CHECK, SPIN, STRING, BUTTON, NONE };
 
     struct CheckOption { bool value; };
 
@@ -156,9 +156,11 @@ namespace Sift {
         static constexpr Int64 MIN_MOVE_OVERHEAD_MS = 0;
         static constexpr Int64 MAX_MOVE_OVERHEAD_MS = 10000;
 
+        static constexpr bool DEFAULT_MINIMAL = false;
+
         static constexpr bool DEFAULT_SHOW_WDL = true;
 
-        static constexpr bool DEFAULT_SHOW_CURR_MOVE = true;
+        static constexpr bool DEFAULT_SHOW_CURR_MOVE = false;
 
         constexpr OptionList() : options_() {}
 

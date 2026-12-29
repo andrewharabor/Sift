@@ -68,6 +68,7 @@ namespace Sift {
                 SpinOption(OptionList::DEFAULT_MOVE_OVERHEAD_MS, OptionList::DEFAULT_MOVE_OVERHEAD_MS, OptionList::MIN_MOVE_OVERHEAD_MS,
                     OptionList::MAX_MOVE_OVERHEAD_MS),
                 [](const Option&) {}));
+            OPTIONS.add(Option("Minimal", CheckOption(OptionList::DEFAULT_MINIMAL), [](const Option&) {}));
             OPTIONS.add(Option("ShowWDL", CheckOption(OptionList::DEFAULT_SHOW_WDL), [](const Option&) {}));
             OPTIONS.add(Option("ShowCurrMove", CheckOption(OptionList::DEFAULT_SHOW_CURR_MOVE), [](const Option&) {}));
 
@@ -155,7 +156,7 @@ namespace Sift {
         bool searching() const { return search_.running(); }
 
     private:
-        enum class Command {
+        enum class Command : UInt8 {
             UCI,
             IS_READY,
             NEW_GAME,
@@ -476,8 +477,6 @@ namespace Sift {
         }
 
         void bench(std::istringstream& stream) {
-            std::unique_lock<std::mutex> lock = stdoutLock();
-
             Int32 depth = Bench::DEFAULT_DEPTH;
             stream >> depth;
 
@@ -491,22 +490,21 @@ namespace Sift {
 
                 search_.newGame();
 
+                {
+                    std::unique_lock<std::mutex> lock = stdoutLock();
+                    std::cout << "fen " << Bench::TEST_CASES[i] << std::endl;
+                }
+
                 const auto start = std::chrono::high_resolution_clock::now();
                 const UInt64 testNodes = search_.bench(position, limits);
                 const auto end = std::chrono::high_resolution_clock::now();
                 const UInt64 testTime = static_cast<UInt64>(std::chrono::duration_cast<MS>(end - start).count());
 
-                std::cout << "fen " << Bench::TEST_CASES[i];
-                std::cout << " depth " << depth;
-                std::cout << " nodes " << testNodes;
-                std::cout << " time " << testTime;
-                std::cout << " nps " << (testNodes * 1000ULL) / (testTime + 1);
-                std::cout << std::endl;
-
                 nodes += testNodes;
                 time += testTime;
             }
 
+            std::unique_lock<std::mutex> lock = stdoutLock();
             std::cout << "nodes " << nodes;
             std::cout << " time " << time;
             std::cout << " nps " << (nodes * 1000ULL) / (time + 1);
@@ -566,12 +564,14 @@ namespace Sift {
                 if (nodes == testCase.expectedNodes) { testsPassed++; }
 
                 std::cout << "fen " << testCase.fen;
-                std::cout << " depth " << testCase.depth;
+                std::cout << std::endl;
+                std::cout << "info depth " << testCase.depth;
                 std::cout << " expected " << testCase.expectedNodes;
                 std::cout << " nodes " << nodes;
                 std::cout << " time " << time;
                 std::cout << " nps " << (nodes * 1000ULL) / (time + 1);
-                std::cout << " result " << (nodes == testCase.expectedNodes ? "pass" : "fail");
+                std::cout << std::endl;
+                std::cout << "result " << (nodes == testCase.expectedNodes ? "pass" : "fail");
                 std::cout << std::endl;
             }
             std::cout << "passed " << testsPassed << " failed " << (Perft::TEST_COUNT - testsPassed) << std::endl;

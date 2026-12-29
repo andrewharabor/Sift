@@ -7,7 +7,7 @@
 namespace Sift {
     namespace Bench {
 #if defined(NDEBUG)
-        constexpr Int32 DEFAULT_DEPTH = 13;
+        constexpr Int32 DEFAULT_DEPTH = 15;
 #else
         constexpr Int32 DEFAULT_DEPTH = 5;
 #endif

@@ -41,7 +41,7 @@ namespace Sift {
 
         MS elapsed() const { return std::chrono::duration_cast<MS>(std::chrono::steady_clock::now() - startTime_); }
 
-        void update(TimePoint startTime, const Limits& limits, Color color) {
+        void update(TimePoint startTime, const Limits& limits, Color color, bool ponder) {
             startTime_ = startTime;
 
             if (limits.clock.enabled) {
@@ -60,6 +60,8 @@ namespace Sift {
 
             stability_ = 0;
             prevBestMove_ = Move::NULL_MOVE;
+
+            ponder_ = ponder;
         }
 
         void stopEarly() {
@@ -110,6 +112,8 @@ namespace Sift {
         Int32 stability_;
         Int32 averageScore_;
 
+        bool ponder_;
+
         constexpr Float64 softBoundScale(Int32 depth, Move bestMove, Int32 score, UInt64 bestMoveNodes, UInt64 nodes) {
             if (bestMove == prevBestMove_) {
                 stability_++;
@@ -144,7 +148,7 @@ namespace Sift {
             scale *= std::clamp(1.0 - invScale, Utils::div100(TIME_SCALE_SCORE_MIN), Utils::div100(TIME_SCALE_SCORE_MAX));
             averageScore_ = Utils::interpolate<8>(averageScore_, score, 1);
 
-            if (OPTIONS["Ponder"].checkValue()) { scale *= Utils::div100(TIME_SCALE_PONDER); }
+            if (ponder_) { scale *= Utils::div100(TIME_SCALE_PONDER); }
 
             scale = std::max(scale, Utils::div100(TIME_SCALE_MIN));
             return scale;

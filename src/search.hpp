@@ -35,6 +35,8 @@
 #include "wdl.hpp"
 
 namespace Sift {
+    enum class InfoOutput : UInt8 { ALL, MINIMAL, NONE };
+
     class Search {
     public:
         using SearchInfoCallback = std::function<void(const SearchInfo&)>;
@@ -54,7 +56,8 @@ namespace Sift {
             uciSearchInfo_(std::move(uciSearchInfo)),
             uciBestMove_(std::move(uciBestMove)),
             uciCurrMove_(std::move(uciCurrMove)),
-            printInfo_(true) {
+            infoOutput_(InfoOutput::ALL),
+            showCurrMove_(true) {
             setPonderHit(false);
             setStop(false);
             setThreads();
@@ -91,11 +94,24 @@ namespace Sift {
             for (USize node = 0; node < NUMA::nodeCount(); node++) { sharedHistory_.getForNode(node)->reset(); }
         }
 
-        void run(Position& position, TimePoint startTime, const Limits& limits) {
-            setStop(false);
-            timeManager_.update(startTime, limits, position.sideToMove());
-
+        void run(Position& position, TimePoint startTime, const Limits& limits, bool bench = false) {
             for (auto& thread : threads_) { thread->wait(); }
+
+            setStop(false);
+            timeManager_.update(startTime, limits, position.sideToMove(), OPTIONS["Ponder"].checkValue());
+
+            tt_.age();
+
+            setPonderHit(false);
+
+            multiPV_ = static_cast<USize>(OPTIONS["MultiPV"].spinValue());
+
+            const Int32 contemptVal = WDL::unnormalize(static_cast<Int32>(OPTIONS["Contempt"].spinValue()), position.materialScore());
+            contempt_[position.sideToMove().index()] = contemptVal;
+            contempt_[(~position.sideToMove()).index()] = -contemptVal;
+
+            infoOutput_ = (OPTIONS["Minimal"].checkValue() || bench) ? InfoOutput::MINIMAL : InfoOutput::ALL;
+            showCurrMove_ = OPTIONS["ShowCurrMove"].checkValue();
 
             MoveList legalMoves;
             MoveGen::legal(position, legalMoves);
@@ -114,16 +130,6 @@ namespace Sift {
                 }
                 return;
             }
-
-            tt_.age();
-
-            setPonderHit(false);
-
-            multiPV_ = static_cast<USize>(OPTIONS["MultiPV"].spinValue());
-
-            const Int32 contemptVal = WDL::unnormalize(static_cast<Int32>(OPTIONS["Contempt"].spinValue()), position.materialScore());
-            contempt_[position.sideToMove().index()] = contemptVal;
-            contempt_[(~position.sideToMove()).index()] = -contemptVal;
 
             tbPieceLimit_ = std::min(static_cast<USize>(OPTIONS["SyzygyProbeLimit"].spinValue()), static_cast<USize>(TB_LARGEST));
             tbProbeDepth_ = static_cast<Int32>(OPTIONS["SyzygyProbeDepth"].spinValue());
@@ -162,17 +168,13 @@ namespace Sift {
         }
 
         UInt64 bench(Position& position, const Limits& limits) {
-            printInfo_ = false;
-
-            run(position, std::chrono::steady_clock::now(), limits);
+            run(position, std::chrono::steady_clock::now(), limits, true);
 
             UInt64 nodes = 0;
             for (auto& thread : threads_) {
                 thread->wait();
                 nodes += thread->loadNodes();
             }
-
-            printInfo_ = true;
 
             return nodes;
         }
@@ -223,7 +225,8 @@ namespace Sift {
         BestMoveCallback uciBestMove_;
         CurrMoveCallback uciCurrMove_;
 
-        bool printInfo_;
+        InfoOutput infoOutput_;
+        bool showCurrMove_;
 
         void joinThreads() {
             for (auto& thread : threads_) { thread->join(); }
@@ -254,7 +257,7 @@ namespace Sift {
         void searchRoot(Thread& thread) {
             if (thread.rootMoves.empty() || thread.position.draw(0, thread.rootMoves.empty())) {
                 if (thread.main()) {
-                    if (printInfo_) { printNoMoveSearchInfo(thread); }
+                    if (infoOutput_ != InfoOutput::NONE) { printNoMoveSearchInfo(thread); }
 
                     if (thread.limits.infinite || (thread.limits.ponder && !gotPonderHit())) {
                         while (!shouldStop()) { std::this_thread::yield(); }
@@ -266,7 +269,7 @@ namespace Sift {
                         if (!otherThread->main()) { otherThread->wait(); }
                     }
 
-                    if (printInfo_) { uciBestMove_(Move::NULL_MOVE, Move::NULL_MOVE); }
+                    if (infoOutput_ != InfoOutput::NONE) { uciBestMove_(Move::NULL_MOVE, Move::NULL_MOVE); }
                 }
 
                 return;
@@ -319,7 +322,7 @@ namespace Sift {
 
                         if (shouldStop()) { break; }
 
-                        if (printInfo_ && thread.main() && (score <= alpha || score >= beta) && multiPV_ == 1) {
+                        if (infoOutput_ == InfoOutput::ALL && thread.main() && (score <= alpha || score >= beta) && multiPV_ == 1) {
                             printSearchInfo(thread, thread.pvIdx, depth);
                         }
 
@@ -342,7 +345,7 @@ namespace Sift {
                     if (shouldStop()) { break; }
                 }
 
-                if (printInfo_ && thread.main()) {
+                if (infoOutput_ == InfoOutput::ALL && thread.main()) {
                     for (USize idx = 0; idx < std::min(multiPV_, thread.rootMoves.size()); idx++) { printSearchInfo(thread, idx, depth); }
                 }
 
@@ -366,10 +369,10 @@ namespace Sift {
                     if (!otherThread->main()) { otherThread->wait(); }
                 }
 
-                if (printInfo_) {
+                if (infoOutput_ != InfoOutput::NONE) {
                     const Thread& bestThread = selectThread();
 
-                    if (!bestThread.main()) { printSearchInfo(bestThread, 0, bestThread.depth); }
+                    if (!bestThread.main() || infoOutput_ == InfoOutput::MINIMAL) { printSearchInfo(bestThread, 0, bestThread.depth); }
 
                     Move ponder = (bestThread.bestMove().pv.size() > 1 ? bestThread.bestMove().pv[1] : Move::NULL_MOVE);
                     uciBestMove_(bestThread.bestMove().move, ponder);
@@ -731,7 +734,7 @@ namespace Sift {
                 if constexpr (ROOT_NODE) {
                     if (thread.rootMoveIdx(move) >= thread.rootMoves.size()) { continue; }
 
-                    if (printInfo_ && thread.main() && OPTIONS["ShowCurrMove"].checkValue() && timeManager_.elapsed() >= CURR_MOVE_DELAY) {
+                    if (infoOutput_ == InfoOutput::ALL && thread.main() && showCurrMove_ && timeManager_.elapsed() >= CURR_MOVE_DELAY) {
                         uciCurrMove_(move, movesTried + 1, thread.depth);
                     }
                 }
