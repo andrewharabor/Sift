@@ -15,7 +15,7 @@
 namespace Sift {
     class TB {
     public:
-        static std::pair<GameResult, bool> probeDTZ(Position& position, std::span<RootMove> rootMoves) {
+        static std::pair<GameResult, bool> probeRoot(Position& position, std::span<RootMove> rootMoves) {
             const auto convertMove = [](auto tbMove) {
                 static constexpr Array<PieceType, 5> PROMOTION = {
                     PieceType::NONE,
@@ -113,7 +113,7 @@ namespace Sift {
             return std::make_pair(rootMoves[0].tbResult, dtz);
         }
 
-        static GameResult probeWDL(const Position& position) {
+        static GameResult probe(const Position& position) {
             const Square enPassantSq = position.enPassantSquare();
             const auto result = tb_probe_wdl(position.friendly(Color::WHITE).bits(), position.friendly(Color::BLACK).bits(),
                 position.pieces(PieceType::KING).bits(), position.pieces(PieceType::QUEEN).bits(), position.pieces(PieceType::ROOK).bits(),

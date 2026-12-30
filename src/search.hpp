@@ -137,7 +137,7 @@ namespace Sift {
 
             bool rootTBHit = false;
             if (TB::loaded() && position.occupied().count() <= tbPieceLimit_) {
-                const auto [result, dtz] = TB::probeDTZ(position, rootMoves_);
+                const auto [result, dtz] = TB::probeRoot(position, rootMoves_);
 
                 rootTBHit = (result != GameResult::NONE);
 
@@ -501,7 +501,7 @@ namespace Sift {
                 if (TB::loaded() && tbProbeWDL_ && pieceCount <= tbPieceLimit_ &&
                     (pieceCount < tbPieceLimit_ || fdepth / FDEPTH_SCALE >= tbProbeDepth_) && !excluded && position.halfmoves() == 0 &&
                     position.castlingRights().empty()) {
-                    const GameResult result = TB::probeWDL(position);
+                    const GameResult result = TB::probe(position);
 
                     if (result != GameResult::NONE) {
                         thread.incTBHits();
