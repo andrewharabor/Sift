@@ -68,9 +68,9 @@ Sift is compliant with the [UCI protocol](https://gist.github.com/DOBRO/2592c6da
 ### Custom UCI Commands
 
 - `go excludemoves <move1> .... <movei>`: search while excluding the given moves at the root
-- `bench <x>`: run searches of depth `x` (with the current options) on a fixed set of internal positions
-- `perft <x>`: run a bulk-perft search of depth `x` on the current position
-- `perfttests`: run bulk-perft searches on a fixed set of internal positions
+- `bench [<x>]`: run searches of depth `x` (with the current options) on a fixed set of internal positions
+- `perft <x>`: run a bulk-perft test of depth `x` on the current position
+- `perfttests`: run bulk-perft tests on a fixed set of internal positions
 - `board`: display the current position
 - `moves`: display the legal moves for the current position
 - `fen`: display the fen-string for the current position

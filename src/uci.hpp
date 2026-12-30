@@ -479,6 +479,7 @@ namespace Sift {
         void bench(std::istringstream& stream) {
             Int32 depth = Bench::DEFAULT_DEPTH;
             stream >> depth;
+            depth = std::max(depth, 1);
 
             UInt64 nodes = 0;
             UInt64 time = 0;
@@ -514,8 +515,9 @@ namespace Sift {
         void perft(std::istringstream& stream) {
             std::unique_lock<std::mutex> lock = stdoutLock();
 
-            Int32 depth;
+            Int32 depth = 1;
             stream >> depth;
+            depth = std::max(depth, 1);
 
             UInt64 nodes = 0;
             UInt64 time = 0;
@@ -527,7 +529,7 @@ namespace Sift {
                 newPosition.makeMove(move);
 
                 const auto start = std::chrono::high_resolution_clock::now();
-                const UInt64 moveNodes = Perft::run(newPosition, std::max(0, depth - 1));
+                const UInt64 moveNodes = Perft::run(newPosition, depth - 1);
                 const auto end = std::chrono::high_resolution_clock::now();
                 const UInt64 moveTime = static_cast<UInt64>(std::chrono::duration_cast<MS>(end - start).count());
 
